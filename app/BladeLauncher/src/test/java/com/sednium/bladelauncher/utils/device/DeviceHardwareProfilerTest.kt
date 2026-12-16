@@ -83,6 +83,32 @@ class DeviceHardwareProfilerTest {
     }
 
     @Test
+    fun genericVendorAloneDoesNotGuessGpuFamily() {
+        assertEquals(
+            GpuFamily.UNKNOWN,
+            DeviceHardwareProfiler.parseGpuFamily("ARM", "Unknown graphics processor")
+        )
+        assertEquals(
+            GpuFamily.UNKNOWN,
+            DeviceHardwareProfiler.parseGpuFamily("Qualcomm", "Unknown graphics processor")
+        )
+    }
+
+    @Test
+    fun gpuIdentityPreservesExactVendorAndRendererStrings() {
+        DeviceHardwareProfiler.setGpuForTesting(
+            GpuFamily.ARM_MALI,
+            vendor = "ARM",
+            renderer = "Mali-G57 MC2"
+        )
+        val identity = DeviceHardwareProfiler.getGpuIdentity()
+        assertEquals(GpuFamily.ARM_MALI, identity.family)
+        assertEquals("ARM", identity.vendor)
+        assertEquals("Mali-G57 MC2", identity.renderer)
+        DeviceHardwareProfiler.setGpuForTesting(null)
+    }
+
+    @Test
     fun testOptimalChunkDistance() {
         DeviceHardwareProfiler.setGpuForTesting(GpuFamily.POWERVR)
         assertEquals(4, DeviceHardwareProfiler.getOptimalChunkDistance())
