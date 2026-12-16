@@ -98,6 +98,22 @@ class PerformancePackResolverTest {
     }
 
     @Test
+    fun blocksArtifactPathTraversal() {
+        val invalid = mod().copy(fileName = "../outside.jar")
+        val result = PerformancePackResolver.resolve(pack(invalid), device)
+        assertFalse(result.canInstall)
+        assertEquals("unsafe_file_name", result.issues.first().code)
+    }
+
+    @Test
+    fun blocksNonHttpsDownloadUrls() {
+        val invalid = mod().copy(downloadUrl = "http://cdn.example.invalid/mod.jar")
+        val result = PerformancePackResolver.resolve(pack(invalid), device)
+        assertFalse(result.canInstall)
+        assertEquals("insecure_download_url", result.issues.first().code)
+    }
+
+    @Test
     fun blocksArtifactsWithoutSha512() {
         val invalid = mod().copy(sha512 = "not-a-hash")
         val result = PerformancePackResolver.resolve(pack(invalid), device)
