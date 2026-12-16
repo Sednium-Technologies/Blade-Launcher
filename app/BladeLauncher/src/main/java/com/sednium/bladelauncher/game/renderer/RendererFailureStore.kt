@@ -19,8 +19,8 @@ object RendererFailureStore {
         val prefix = "${minecraftVersion}|"
         return properties.stringPropertyNames()
             .filter { it.startsWith(prefix) }
-            .mapNotNull { properties.getProperty(it)?.takeIf(String::isNotBlank) }
-            .map { it.substringBefore('|') }
+            .map { it.removePrefix(prefix) }
+            .filter(String::isNotBlank)
             .toSet()
     }
 
