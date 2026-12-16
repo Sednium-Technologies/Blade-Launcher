@@ -1,0 +1,61 @@
+package com.sednium.bladelauncher.game.renderer
+
+import java.io.File
+import java.util.Properties
+
+/**
+ * Stores confirmed renderer native-library load failures per game directory
+ * and Minecraft version. Ordinary game crashes are never attributed to GL.
+ */
+object RendererFailureStore {
+    private const val DIRECTORY = ".blade"
+    private const val FILE_NAME = "renderer-failures.properties"
+
+    private fun file(gameDir: File): File = File(File(gameDir, DIRECTORY), FILE_NAME)
+
+    @Synchronized
+    fun failedRendererIds(gameDir: File, minecraftVersion: String): Set<String> {
+        val properties = load(gameDir)
+        val prefix = "${minecraftVersion}|"
+        return properties.stringPropertyNames()
+            .filter { it.startsWith(prefix) }
+            .mapNotNull { properties.getProperty(it)?.takeIf(String::isNotBlank) }
+            .map { it.substringBefore('|') }
+            .toSet()
+    }
+
+    @Synchronized
+    fun recordFailure(gameDir: File, minecraftVersion: String, rendererId: String, reason: String) {
+        if (minecraftVersion.isBlank() || rendererId.isBlank()) return
+        val target = file(gameDir)
+        val properties = load(gameDir)
+        properties.setProperty(
+            "${minecraftVersion}|${rendererId}",
+            "${System.currentTimeMillis()}|${reason.take(240)}"
+        )
+        target.parentFile?.mkdirs()
+        target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
+    }
+
+    @Synchronized
+    fun clear(gameDir: File, minecraftVersion: String? = null) {
+        val target = file(gameDir)
+        if (!target.isFile) return
+        if (minecraftVersion == null) {
+            target.delete()
+            return
+        }
+        val properties = load(gameDir)
+        val prefix = "${minecraftVersion}|"
+        properties.stringPropertyNames()
+            .filter { it.startsWith(prefix) }
+            .forEach(properties::remove)
+        if (properties.isEmpty) target.delete()
+        else target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
+    }
+
+    private fun load(gameDir: File): Properties = Properties().apply {
+        val source = file(gameDir)
+        if (source.isFile) runCatching { source.inputStream().use { load(it) } }
+    }
+}
