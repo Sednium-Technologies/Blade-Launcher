@@ -9,6 +9,13 @@ internal object RendererFailureAnalyzer {
         "failed to create opengl context",
         "could not create opengl context",
         "unable to create opengl context",
+        "failed to create gl context",
+        "could not create gl context",
+        "unable to create gl context",
+        "opengl context creation failed",
+        "gl context creation failed",
+        "failed to initialize opengl",
+        "could not initialize opengl",
         "failed to initialize renderer",
         "renderer initialization failed",
         "failed to load renderer"
