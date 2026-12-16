@@ -106,6 +106,7 @@ object Renderers {
      * 加入单个渲染器
      */
     @JvmStatic
+    @JvmStatic
     fun addRenderer(renderer: RendererInterface): Boolean {
         return if (renderers.any { it.getUniqueIdentifier() == renderer.getUniqueIdentifier() }) {
             Logger.warning(TAG, "The unique identifier of this renderer (${renderer.getRendererName()} - ${renderer.getUniqueIdentifier()}) conflicts with an already loaded renderer. " +
@@ -113,6 +114,9 @@ object Renderers {
             false
         } else {
             renderers.add(renderer)
+            // Renderer plugins may be registered after the first compatibility
+            // query. Invalidate the snapshot so newly-added renderers are visible.
+            compatibleRenderers = null
             Logger.info(TAG, "Renderer loaded: ${renderer.getRendererName()} (${renderer.getRendererId()} - ${renderer.getUniqueIdentifier()})")
             true
         }
