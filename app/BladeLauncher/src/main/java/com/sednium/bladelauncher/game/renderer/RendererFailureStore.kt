@@ -59,7 +59,7 @@ object RendererFailureStore {
         val prefix = "${minecraftVersion}|"
         properties.stringPropertyNames()
             .filter { it.startsWith(prefix) }
-            .forEach(properties::remove)
+            .forEach { key -> properties.remove(key) }
         if (properties.isEmpty()) target.delete()
         else target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
     }
