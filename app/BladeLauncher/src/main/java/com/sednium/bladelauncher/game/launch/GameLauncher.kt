@@ -56,6 +56,7 @@ import com.sednium.bladelauncher.path.PathManager
 import com.sednium.bladelauncher.setting.AllSettings
 import com.sednium.bladelauncher.utils.GSON
 import com.sednium.bladelauncher.utils.device.Architecture
+import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
 import com.sednium.bladelauncher.utils.file.child
 import com.sednium.bladelauncher.utils.file.ensureDirectorySilently
 import com.sednium.bladelauncher.utils.logging.Logger
@@ -339,6 +340,10 @@ class GameLauncher(
         append("▷ Architecture: ${Architecture.archAsString(ZLApplication.DEVICE_ARCHITECTURE)}")
         append("▷ Device model: ${Build.MANUFACTURER}, ${Build.MODEL}")
         append("▷ API version: ${Build.VERSION.SDK_INT}")
+        val gpuIdentity = DeviceHardwareProfiler.getGpuIdentity()
+        append("▷ GPU family: ${gpuIdentity.family}")
+        append("▷ GPU vendor: ${gpuIdentity.vendor.ifBlank { "Unknown" }}")
+        append("▷ GPU renderer: ${gpuIdentity.renderer.ifBlank { "Unknown" }}")
         append("▷ Renderer: ${renderer.getRendererName()}")
         renderer.getRendererSummary()?.let { summary ->
             append("▷ Renderer Summary: $summary")
