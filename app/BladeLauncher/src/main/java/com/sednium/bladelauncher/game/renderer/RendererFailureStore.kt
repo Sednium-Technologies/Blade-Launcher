@@ -10,6 +10,7 @@ import java.util.Properties
 object RendererFailureStore {
     private const val DIRECTORY = ".blade"
     private const val FILE_NAME = "renderer-failures.properties"
+    private const val FAILURE_TTL_MS = 7L * 24L * 60L * 60L * 1000L
 
     private fun file(gameDir: File): File = File(File(gameDir, DIRECTORY), FILE_NAME)
 
@@ -17,10 +18,19 @@ object RendererFailureStore {
     fun failedRendererIds(gameDir: File, minecraftVersion: String): Set<String> {
         val properties = load(gameDir)
         val prefix = "${minecraftVersion}|"
+        val now = System.currentTimeMillis()
         return properties.stringPropertyNames()
             .filter { it.startsWith(prefix) }
-            .map { it.removePrefix(prefix) }
-            .filter(String::isNotBlank)
+            .mapNotNull { key ->
+                val rendererId = key.removePrefix(prefix)
+                val recordedAt = properties.getProperty(key)
+                    ?.substringBefore('|')
+                    ?.toLongOrNull()
+                rendererId.takeIf {
+                    it.isNotBlank() && recordedAt != null &&
+                        now - recordedAt in 0..FAILURE_TTL_MS
+                }
+            }
             .toSet()
     }
 
