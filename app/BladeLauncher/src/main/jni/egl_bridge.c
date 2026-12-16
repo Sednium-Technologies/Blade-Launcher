@@ -287,18 +287,30 @@ void* maybe_load_vulkan() {
     return (void*) strtoul(getenv("VULKAN_PTR"), NULL, 0x10);
 }
 
-static int frameCount = 0;
+static uint32_t frameCount = 0;
 static int fps = 0;
-static time_t lastTime = 0;
+static uint64_t lastFrameTimeNs = 0;
 
 void calculateFPS() {
-    frameCount++;
-    time_t currentTime = time(NULL);
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) == 0) {
+        const uint64_t currentTimeNs =
+            (uint64_t) now.tv_sec * UINT64_C(1000000000) + (uint64_t) now.tv_nsec;
 
-    if (currentTime != lastTime) {
-        lastTime = currentTime;
-        fps = frameCount;
-        frameCount = 0;
+        frameCount++;
+        if (lastFrameTimeNs == 0) {
+            lastFrameTimeNs = currentTimeNs;
+        } else {
+            const uint64_t elapsedNs = currentTimeNs - lastFrameTimeNs;
+            if (elapsedNs >= UINT64_C(1000000000)) {
+                const uint64_t measuredFps =
+                    ((uint64_t) frameCount * UINT64_C(1000000000)) / elapsedNs;
+                __atomic_store_n(&fps, measuredFps > INT32_MAX ? INT32_MAX : (int) measuredFps,
+                                 __ATOMIC_RELAXED);
+                frameCount = 0;
+                lastFrameTimeNs = currentTimeNs;
+            }
+        }
     }
 
     if (!pojav_environ->hasGraphicOutput && pojav_environ->dalvikJavaVMPtr && pojav_environ->bridgeClazz && pojav_environ->method_onGraphicOutput) {
@@ -325,7 +337,7 @@ Java_org_lwjgl_vulkan_VK_updateFps(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass thi
 
 EXTERNAL_API JNIEXPORT jint JNICALL
 Java_org_lwjgl_glfw_CallbackBridge_getCurrentFps(JNIEnv *env, jclass clazz) {
-    return fps;
+    return __atomic_load_n(&fps, __ATOMIC_RELAXED);
 }
 
 EXTERNAL_API JNIEXPORT jlong JNICALL
