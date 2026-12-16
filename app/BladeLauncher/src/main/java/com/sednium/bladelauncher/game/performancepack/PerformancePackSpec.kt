@@ -138,8 +138,16 @@ object PerformancePackResolver {
         if (mod.projectId.isBlank() || mod.versionId.isBlank() || mod.fileName.isBlank()) {
             return warningOrError("incomplete_artifact", "A pinned project, version and file name are required.", mod.projectId)
         }
-        if (!mod.downloadUrl.startsWith("https://", ignoreCase = true)) {
-            return warningOrError("insecure_download_url", "Mod downloads must use HTTPS.", mod.projectId)
+        val parsedUrl = runCatching { java.net.URI(mod.downloadUrl) }.getOrNull()
+        if (parsedUrl?.scheme?.equals("https", ignoreCase = true) != true ||
+            parsedUrl.host.isNullOrBlank() || parsedUrl.userInfo != null
+        ) {
+            return warningOrError("insecure_download_url", "Mod downloads must use an absolute HTTPS URL without embedded credentials.", mod.projectId)
+        }
+        if (!mod.fileName.matches(Regex("^[A-Za-z0-9][A-Za-z0-9._+-]{0,180}\\.jar$")) ||
+            mod.fileName == "." || mod.fileName == ".."
+        ) {
+            return warningOrError("unsafe_file_name", "Mod artifact names must be plain JAR file names without directory paths.", mod.projectId)
         }
         if (!sha512Pattern.matches(mod.sha512)) {
             return warningOrError("invalid_sha512", "A valid SHA-512 checksum is required for every artifact.", mod.projectId)
