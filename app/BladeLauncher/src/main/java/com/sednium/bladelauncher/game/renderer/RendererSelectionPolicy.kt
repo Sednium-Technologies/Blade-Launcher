@@ -25,7 +25,8 @@ internal object RendererSelectionPolicy {
         val usable = candidates.filterNot {
             it.getRendererId().equals("auto", ignoreCase = true) ||
                 it.getUniqueIdentifier().equals("auto", ignoreCase = true)
-        }.ifEmpty { candidates }
+        }
+        if (usable.isEmpty()) return null
 
         val notPreviouslyFailed = usable.filterNot { renderer ->
             renderer.getUniqueIdentifier() in failedRendererIds ||
