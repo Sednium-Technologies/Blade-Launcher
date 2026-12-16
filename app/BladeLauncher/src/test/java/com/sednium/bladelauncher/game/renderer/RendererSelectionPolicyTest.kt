@@ -60,6 +60,11 @@ class RendererSelectionPolicyTest {
     }
 
     @Test
+    fun autoPlaceholderIsNeverReturnedAsConcreteRenderer() {
+        assertNull(RendererSelectionPolicy.select(listOf(AutoRenderer), GpuFamily.ARM_MALI, false))
+    }
+
+    @Test
     fun modernRenderingPipelineAvoidsGles2WhenModernRendererExists() {
         val selected = RendererSelectionPolicy.select(
             candidates = listOf(AutoRenderer, GL4ESRenderer, NGGL4ESRenderer),
