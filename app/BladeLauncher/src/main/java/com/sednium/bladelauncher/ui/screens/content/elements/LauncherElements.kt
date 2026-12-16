@@ -48,6 +48,10 @@ import com.sednium.bladelauncher.game.plugin.ApkPlugin
 import com.sednium.bladelauncher.game.plugin.natives.NativePluginManager
 import com.sednium.bladelauncher.game.plugin.renderer.RendererPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
+import com.sednium.bladelauncher.game.renderer.RendererFailureStore
+import com.sednium.bladelauncher.game.renderer.RendererWorkload
+import com.sednium.bladelauncher.game.version.installed.VersionFolders
+import com.sednium.bladelauncher.game.version.mod.AllModReader
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.version.installed.Version
 import com.sednium.bladelauncher.setting.AllSettings
@@ -249,13 +253,26 @@ fun LaunchGameOperation(
                     return@LaunchedEffect
                 }
 
-                //开始检查渲染器的版本支持情况
-                Renderers.setCurrentRenderer(activity, version.getRenderer())
+                val mcVer = version.getVersionInfo()!!.minecraftVersion
+                val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
+                val installedMods = AllModReader(modsDir).readAllLocals()
+                val workload = RendererWorkload.fromMods(installedMods)
+                val failedRendererIds = RendererFailureStore.failedRendererIds(
+                    version.getGameDir(),
+                    mcVer
+                )
+
+                // Resolve against this instance's actual game version and enabled render pipeline.
+                Renderers.setCurrentRenderer(
+                    context = activity,
+                    uniqueIdentifier = version.getRenderer(),
+                    minecraftVersion = mcVer,
+                    workload = workload,
+                    failedRendererIds = failedRendererIds
+                )
                 val currentRenderer = Renderers.getCurrentRenderer()
                 val rendererMinVer = currentRenderer.getMinMCVersion()
                 val rendererMaxVer = currentRenderer.getMaxMCVersion()
-
-                val mcVer = version.getVersionInfo()!!.minecraftVersion
 
                 val isRendererUnsupported =
                     (rendererMinVer?.let { mcVer.isLowerTo(it) } ?: false) ||
