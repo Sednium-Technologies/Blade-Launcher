@@ -289,13 +289,15 @@ object DeviceHardwareProfiler {
         }
 
         if (requested.isNotEmpty() && requested != "auto") {
-            val userRenderer = compatible.find {
+            // Preserve an explicit user choice so the pre-launch compatibility
+            // warning can offer an informed "launch anyway" path.
+            val userRenderer = available.find {
                 it.getUniqueIdentifier() == requested || it.getRendererId() == requested
             }
             if (userRenderer != null) return userRenderer
             Logger.warning(
                 TAG,
-                "Requested renderer '$requested' is unavailable or incompatible with Minecraft $minecraftVersion; resolving automatically"
+                "Requested renderer '$requested' is unavailable for this device; resolving automatically"
             )
         }
 
