@@ -209,15 +209,39 @@ class GameLauncher(
         super.dlopenEngine()
         appendTitle("DLOPEN Renderer")
 
-        //声音引擎加载后，dlopen渲染器的库
+        // Load plugin dependencies before the main renderer library.
         RendererPluginManager.selectedRendererPlugin?.let { renderer ->
-            renderer.dlopen.forEach { lib -> ZLBridge.dlopen("${renderer.path}/$lib") }
+            renderer.dlopen.forEach { lib ->
+                val path = "${renderer.path}/$lib"
+                if (!ZLBridge.dlopen(path)) {
+                    recordRendererLoadFailure(path)
+                }
+            }
         }
 
         val rendererLib = loadGraphicsLibrary() ?: return
-        if (!ZLBridge.dlopen(rendererLib) && !ZLBridge.dlopen(findInLdLibPath(rendererLib))) {
-            Logger.error(TAG, "Failed to load renderer $rendererLib")
+        val loaded = ZLBridge.dlopen(rendererLib) ||
+            ZLBridge.dlopen(findInLdLibPath(rendererLib))
+        if (!loaded) {
+            recordRendererLoadFailure(rendererLib)
         }
+    }
+
+    private fun recordRendererLoadFailure(library: String) {
+        val renderer = runCatching { Renderers.getCurrentRenderer() }.getOrNull()
+        val rendererId = renderer?.getUniqueIdentifier() ?: return
+        val minecraftVersion = version.getVersionInfo()?.minecraftVersion ?: version.getVersionName()
+        RendererFailureStore.recordFailure(
+            gameDir = version.getGameDir(),
+            minecraftVersion = minecraftVersion,
+            rendererId = rendererId,
+            reason = "Native library load failed: $library"
+        )
+        Logger.error(
+            TAG,
+            "Renderer ${renderer.getRendererName()} failed to load native library $library; " +
+                "it will be avoided for this instance on the next automatic launch"
+        )
     }
 
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
