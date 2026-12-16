@@ -234,25 +234,46 @@ object DeviceHardwareProfiler {
         return cachedGpuFamily ?: GpuFamily.UNKNOWN
     }
 
-    fun resolveRenderer(context: Context, requested: String): RendererInterface {
-        val compatible = Renderers.getCompatibleRenderers(context).second
+    fun resolveRenderer(
+        context: Context,
+        requested: String,
+        minecraftVersion: String? = null
+    ): RendererInterface {
+        val available = Renderers.getCompatibleRenderers(context).second
+        val versionCompatible = available.filter { renderer ->
+            RendererVersionCompatibility.supports(
+                gameVersion = minecraftVersion,
+                minVersion = renderer.getMinMCVersion(),
+                maxVersion = renderer.getMaxMCVersion()
+            )
+        }
+        // Keep a safe fallback if every renderer declares bounds the launcher
+        // cannot satisfy. Built-in renderers generally have no bounds.
+        val compatible = versionCompatible.ifEmpty {
+            Logger.warning(TAG, "No renderer matched Minecraft $minecraftVersion version bounds; using device-compatible list")
+            available
+        }
+
         if (requested.isNotEmpty() && requested != "auto") {
-            val userRenderer = compatible.find { it.getUniqueIdentifier() == requested || it.getRendererId() == requested }
+            val userRenderer = compatible.find {
+                it.getUniqueIdentifier() == requested || it.getRendererId() == requested
+            }
             if (userRenderer != null) return userRenderer
+            Logger.warning(TAG, "Requested renderer '$requested' is unavailable or incompatible with Minecraft $minecraftVersion; resolving automatically")
         }
 
         val candidates = compatible.filter { it.getUniqueIdentifier() != "auto" }.ifEmpty { compatible }
         val hasVulkan = checkVulkanSupport(context.packageManager)
         val gpu = getGpuFamily()
+        val fallback = candidates.firstOrNull() ?: NGGL4ESRenderer
 
         return when {
-            gpu == GpuFamily.QUALCOMM_ADRENO && hasVulkan -> {
-                candidates.find { it is VulkanZinkRenderer } ?: NGGL4ESRenderer
-            }
-            gpu == GpuFamily.POWERVR -> NGGL4ESRenderer
-            gpu == GpuFamily.ARM_MALI -> NGGL4ESRenderer
-            gpu == GpuFamily.INTEL_MESA -> NGGL4ESRenderer
-            else -> candidates.firstOrNull() ?: NGGL4ESRenderer
+            gpu == GpuFamily.QUALCOMM_ADRENO && hasVulkan ->
+                candidates.find { it is VulkanZinkRenderer } ?: fallback
+            gpu == GpuFamily.POWERVR -> candidates.find { it === NGGL4ESRenderer } ?: fallback
+            gpu == GpuFamily.ARM_MALI -> candidates.find { it === NGGL4ESRenderer } ?: fallback
+            gpu == GpuFamily.INTEL_MESA -> candidates.find { it === NGGL4ESRenderer } ?: fallback
+            else -> fallback
         }
     }
 
