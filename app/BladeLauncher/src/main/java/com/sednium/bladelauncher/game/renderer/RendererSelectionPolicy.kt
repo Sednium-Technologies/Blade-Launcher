@@ -1,6 +1,5 @@
 /*
  * Blade Launcher
- * Copyright (C) 2026 Sednium Technologies
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -12,15 +11,14 @@ package com.sednium.bladelauncher.game.renderer
 
 import com.sednium.bladelauncher.utils.device.GpuFamily
 
-/**
- * Pure renderer-selection policy. It only chooses from the supplied candidates;
- * it never invents a renderer that is unavailable on the current device.
- */
+/** Pure renderer-selection policy. Only supplied device-compatible candidates are eligible. */
 internal object RendererSelectionPolicy {
     fun select(
         candidates: List<RendererInterface>,
         gpuFamily: GpuFamily,
-        hasVulkan: Boolean
+        hasVulkan: Boolean,
+        workload: RendererWorkload = RendererWorkload(),
+        failedRendererIds: Set<String> = emptySet()
     ): RendererInterface? {
         if (candidates.isEmpty()) return null
 
@@ -29,22 +27,33 @@ internal object RendererSelectionPolicy {
                 it.getUniqueIdentifier().equals("auto", ignoreCase = true)
         }.ifEmpty { candidates }
 
+        val notPreviouslyFailed = usable.filterNot { renderer ->
+            renderer.getUniqueIdentifier() in failedRendererIds ||
+                renderer.getRendererId() in failedRendererIds
+        }
+        val healthy = notPreviouslyFailed.ifEmpty { usable }
+
+        // Sodium/Iris-era pipelines require a modern GL path. Do not choose
+        // the GLES2 compatibility renderer when a GLES3+ alternative exists.
+        val pipelineCompatible = if (workload.modernRenderingPipeline) {
+            healthy.filterNot { it.getRendererId().equals("opengles2", ignoreCase = true) }
+                .ifEmpty { healthy }
+        } else healthy
+
         fun findRendererId(id: String) =
-            usable.firstOrNull { it.getRendererId().equals(id, ignoreCase = true) }
+            pipelineCompatible.firstOrNull { it.getRendererId().equals(id, ignoreCase = true) }
 
         return when (gpuFamily) {
             GpuFamily.QUALCOMM_ADRENO ->
-                if (hasVulkan) findRendererId("vulkan_zink") ?: usable.first()
-                else findRendererId("opengles3") ?: usable.first()
+                if (hasVulkan) findRendererId("vulkan_zink") ?: pipelineCompatible.first()
+                else findRendererId("opengles3") ?: pipelineCompatible.first()
 
-            // Mali and PowerVR stay on the GLES path by default. Vulkan support
-            // alone is not evidence that Zink is performant or stable on them.
             GpuFamily.ARM_MALI, GpuFamily.POWERVR, GpuFamily.INTEL_MESA ->
                 findRendererId("opengles3")
                     ?: findRendererId("opengles2")
-                    ?: usable.first()
+                    ?: pipelineCompatible.first()
 
-            GpuFamily.UNKNOWN -> usable.first()
+            GpuFamily.UNKNOWN -> pipelineCompatible.first()
         }
     }
 }
