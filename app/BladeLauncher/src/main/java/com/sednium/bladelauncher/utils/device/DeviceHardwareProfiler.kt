@@ -10,6 +10,7 @@ import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.renderer.RendererVersionCompatibility
 import com.sednium.bladelauncher.game.renderer.RendererSelectionPolicy
+import com.sednium.bladelauncher.game.renderer.RendererWorkload
 import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.utils.logging.Logger
@@ -239,7 +240,9 @@ object DeviceHardwareProfiler {
     fun resolveRenderer(
         context: Context,
         requested: String,
-        minecraftVersion: String? = null
+        minecraftVersion: String? = null,
+        workload: RendererWorkload = RendererWorkload(),
+        failedRendererIds: Set<String> = emptySet()
     ): RendererInterface {
         val available = Renderers.getCompatibleRenderers(context).second
         val versionCompatible = available.filter { renderer ->
@@ -250,9 +253,7 @@ object DeviceHardwareProfiler {
             )
         }
 
-        // If every renderer with declared bounds is excluded, retain only
-        // renderers that make no Minecraft-version claim (normally Auto).
-        // Never silently re-introduce a renderer explicitly marked incompatible.
+        // Do not reintroduce renderers that explicitly reject this game version.
         val compatible = versionCompatible.ifEmpty {
             val unbounded = available.filter {
                 it.getMinMCVersion() == null && it.getMaxMCVersion() == null
@@ -281,7 +282,9 @@ object DeviceHardwareProfiler {
         val selected = RendererSelectionPolicy.select(
             candidates = compatible,
             gpuFamily = gpu,
-            hasVulkan = hasVulkan
+            hasVulkan = hasVulkan,
+            workload = workload,
+            failedRendererIds = failedRendererIds
         )
 
         if (selected != null) return selected
