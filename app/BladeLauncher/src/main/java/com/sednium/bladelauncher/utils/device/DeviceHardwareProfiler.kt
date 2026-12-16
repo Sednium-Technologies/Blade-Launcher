@@ -8,6 +8,7 @@ import com.sednium.bladelauncher.game.plugin.driver.Driver
 import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
+import com.sednium.bladelauncher.game.renderer.RendererVersionCompatibility
 import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.utils.logging.Logger
