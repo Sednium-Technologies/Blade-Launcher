@@ -13,7 +13,6 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 class GameGraphicsAutoTunerTest {
-
     @Rule
     @JvmField
     val tempFolder = TemporaryFolder()
@@ -31,128 +30,77 @@ class GameGraphicsAutoTunerTest {
     }
 
     @Test
-    fun testAutoTuneDegradedOptionsTxt() {
+    fun existingGraphicsOptionsAreNeverChanged() {
+        val original = listOf(
+            "ao:false",
+            "cutoutLeaves:false",
+            "mipmapLevels:0",
+            "graphicsPreset:\"fast\"",
+            "renderClouds:\"false\"",
+            "gamma:0.5"
+        ).joinToString("\n", postfix = "\n")
         val optionsFile = File(gameDir, "options.txt")
-        optionsFile.writeText(
-            """
-            ao:false
-            cutoutLeaves:false
-            mipmapLevels:0
-            graphicsPreset:"custom"
-            renderClouds:"false"
-            """.trimIndent()
-        )
-
-        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.QUALCOMM_ADRENO)
-        GameGraphicsAutoTuner.tuneSettings(gameDir)
-
-        val content = optionsFile.readText()
-        assertTrue("ao should be true", content.contains("ao:true"))
-        assertFalse("ao:false should be replaced", content.contains("ao:false"))
-
-        assertTrue("cutoutLeaves should be true", content.contains("cutoutLeaves:true"))
-        assertFalse("cutoutLeaves:false should be replaced", content.contains("cutoutLeaves:false"))
-
-        assertTrue("mipmapLevels should be 4", content.contains("mipmapLevels:4"))
-        assertFalse("mipmapLevels:0 should be replaced", content.contains("mipmapLevels:0"))
-
-        assertTrue("graphicsPreset should be fancy", content.contains("graphicsPreset:\"fancy\""))
-        assertFalse("graphicsPreset:\"custom\" should be replaced", content.contains("graphicsPreset:\"custom\""))
-
-        assertTrue("renderClouds should be true", content.contains("renderClouds:\"true\""))
-        assertFalse("renderClouds:\"false\" should be replaced", content.contains("renderClouds:\"false\""))
-
-        assertTrue("renderDistance should be auto-set when missing", content.contains("renderDistance:10"))
-    }
-
-    @Test
-    fun testGraphicsPresetFastReplacedWithFancy() {
-        val optionsFile = File(gameDir, "options.txt")
-        optionsFile.writeText("graphicsPreset:\"fast\"\n")
+        optionsFile.writeText(original)
 
         GameGraphicsAutoTuner.tuneSettings(gameDir)
 
-        val content = optionsFile.readText()
-        assertTrue(content.contains("graphicsPreset:\"fancy\""))
-        assertFalse(content.contains("graphicsPreset:\"fast\""))
+        assertEquals("Existing player options must remain byte-for-byte unchanged", original, optionsFile.readText())
     }
 
     @Test
-    fun testUserRenderDistancePreserved() {
+    fun missingRenderDistanceIsAddedWithoutChangingOtherOptions() {
+        val original = "ao:false\ngamma:0.5\n"
         val optionsFile = File(gameDir, "options.txt")
-        optionsFile.writeText(
-            """
-            renderDistance:16
-            ao:false
-            """.trimIndent()
-        )
+        optionsFile.writeText(original)
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.ARM_MALI)
 
-        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.POWERVR) // optimal would be 4
         GameGraphicsAutoTuner.tuneSettings(gameDir)
 
-        val content = optionsFile.readText()
-        assertTrue("User renderDistance of 16 must be preserved", content.contains("renderDistance:16"))
-        assertFalse("Optimal chunk distance should not override user choice", content.contains("renderDistance:4"))
-        assertTrue("ao should still be tuned", content.contains("ao:true"))
+        assertEquals(original + "renderDistance:6\n", optionsFile.readText())
     }
 
     @Test
-    fun testFreshInstallCreatesOptionsTxtWithOptimalChunkDistance() {
+    fun existingRenderDistanceIsPreserved() {
+        val original = "renderDistance:16\nao:false\n"
         val optionsFile = File(gameDir, "options.txt")
-        assertFalse(optionsFile.exists())
+        optionsFile.writeText(original)
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.POWERVR)
 
-        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.ARM_MALI) // optimal is 6
         GameGraphicsAutoTuner.tuneSettings(gameDir)
 
-        assertTrue("options.txt should be created on fresh install", optionsFile.exists())
-        val content = optionsFile.readText()
-        assertTrue("options.txt should contain optimal renderDistance:6", content.contains("renderDistance:6"))
+        assertEquals(original, optionsFile.readText())
     }
 
     @Test
-    fun testSkyboxifyJsonRenderStarsUpdated() {
+    fun freshInstallCreatesOnlyConservativeRenderDistanceDefault() {
+        val optionsFile = File(gameDir, "options.txt")
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.ARM_MALI)
+
+        GameGraphicsAutoTuner.tuneSettings(gameDir)
+
+        assertTrue(optionsFile.exists())
+        assertEquals("renderDistance:6\n", optionsFile.readText())
+        assertFalse(optionsFile.readText().contains("ao:true"))
+        assertFalse(optionsFile.readText().contains("graphicsPreset"))
+    }
+
+    @Test
+    fun unrelatedModConfigurationIsNotModified() {
         val configDir = File(gameDir, "config").apply { mkdirs() }
         val skyboxifyFile = File(configDir, "skyboxify.json")
-        skyboxifyFile.writeText(
-            """
-            {
-              "renderStars": false,
-              "renderSun": true,
-              "renderMoon": true
-            }
-            """.trimIndent()
-        )
+        val original = "{\n  \"renderStars\": false\n}\n"
+        skyboxifyFile.writeText(original)
 
         GameGraphicsAutoTuner.tuneSettings(gameDir)
 
-        val content = skyboxifyFile.readText()
-        assertTrue("renderStars should be true", content.contains("\"renderStars\": true"))
-        assertFalse("renderStars: false should be gone", content.contains("\"renderStars\": false"))
-        assertTrue("renderSun should remain preserved", content.contains("\"renderSun\": true"))
+        assertEquals(original, skyboxifyFile.readText())
     }
 
     @Test
-    fun testSkyboxifyJsonAlreadyTrueNotModified() {
-        val configDir = File(gameDir, "config").apply { mkdirs() }
-        val skyboxifyFile = File(configDir, "skyboxify.json")
-        skyboxifyFile.writeText(
-            """
-            {
-              "renderStars": true
-            }
-            """.trimIndent()
-        )
+    fun missingGameDirectoryIsCreatedSafely() {
+        val missingGameDir = File(gameDir, "new-world")
+        GameGraphicsAutoTuner.tuneSettings(missingGameDir)
 
-        GameGraphicsAutoTuner.tuneSettings(gameDir)
-
-        val content = skyboxifyFile.readText()
-        assertTrue(content.contains("\"renderStars\": true"))
-    }
-
-    @Test
-    fun testNonExistentConfigDirDoesNotCrash() {
-        val nonExistentDir = File(gameDir, "does_not_exist")
-        // Should not throw any exception
-        GameGraphicsAutoTuner.tuneSettings(nonExistentDir)
+        assertTrue(File(missingGameDir, "options.txt").exists())
     }
 }
