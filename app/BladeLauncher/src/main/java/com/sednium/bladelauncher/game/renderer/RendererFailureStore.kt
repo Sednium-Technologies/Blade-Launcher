@@ -50,7 +50,7 @@ object RendererFailureStore {
         properties.stringPropertyNames()
             .filter { it.startsWith(prefix) }
             .forEach(properties::remove)
-        if (properties.isEmpty) target.delete()
+        if (properties.isEmpty()) target.delete()
         else target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
     }
 
