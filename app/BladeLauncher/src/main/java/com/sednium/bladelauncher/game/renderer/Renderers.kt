@@ -131,10 +131,18 @@ object Renderers {
         context: Context,
         uniqueIdentifier: String,
         retryToFirstOnFailure: Boolean = true,
-        minecraftVersion: String? = null
+        minecraftVersion: String? = null,
+        workload: RendererWorkload = RendererWorkload(),
+        failedRendererIds: Set<String> = emptySet()
     ) {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
-        val resolved = DeviceHardwareProfiler.resolveRenderer(context, uniqueIdentifier, minecraftVersion)
+        val resolved = DeviceHardwareProfiler.resolveRenderer(
+            context = context,
+            requested = uniqueIdentifier,
+            minecraftVersion = minecraftVersion,
+            workload = workload,
+            failedRendererIds = failedRendererIds
+        )
         currentRenderer = resolved
         Logger.info(TAG, "Current renderer set to: ${resolved.getRendererName()} (${resolved.getUniqueIdentifier()}) for requested: $uniqueIdentifier")
     }
