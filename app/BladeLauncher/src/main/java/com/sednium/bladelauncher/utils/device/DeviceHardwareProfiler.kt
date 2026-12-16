@@ -284,11 +284,11 @@ object DeviceHardwareProfiler {
             hasVulkan = hasVulkan
         )
 
-        return selected ?: throw IllegalStateException(
-            "No renderer is available for GPU $gpu and Minecraft $minecraftVersion"
-        ).also {
-            Logger.error(TAG, it.message ?: "Renderer selection failed")
-        }.let { throw it }
+        if (selected != null) return selected
+
+        val message = "No renderer is available for GPU $gpu and Minecraft $minecraftVersion"
+        Logger.error(TAG, message)
+        throw IllegalStateException(message)
     }
 
     @JvmOverloads
