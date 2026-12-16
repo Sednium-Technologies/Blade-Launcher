@@ -127,9 +127,14 @@ object Renderers {
      * @param uniqueIdentifier 渲染器的唯一标识符，用于找到当前想要设置的渲染器
      * @param retryToFirstOnFailure 如果未找到匹配的渲染器，是否跳回渲染器列表的首个渲染器
      */
-    fun setCurrentRenderer(context: Context, uniqueIdentifier: String, retryToFirstOnFailure: Boolean = true) {
+    fun setCurrentRenderer(
+        context: Context,
+        uniqueIdentifier: String,
+        retryToFirstOnFailure: Boolean = true,
+        minecraftVersion: String? = null
+    ) {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
-        val resolved = DeviceHardwareProfiler.resolveRenderer(context, uniqueIdentifier)
+        val resolved = DeviceHardwareProfiler.resolveRenderer(context, uniqueIdentifier, minecraftVersion)
         currentRenderer = resolved
         Logger.info(TAG, "Current renderer set to: ${resolved.getRendererName()} (${resolved.getUniqueIdentifier()}) for requested: $uniqueIdentifier")
     }
