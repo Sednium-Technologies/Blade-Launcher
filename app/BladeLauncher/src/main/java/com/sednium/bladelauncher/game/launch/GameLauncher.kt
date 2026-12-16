@@ -42,6 +42,7 @@ import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.plugin.renderer.RendererPluginManager
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.renderer.RendererFailureStore
+import com.sednium.bladelauncher.game.renderer.RendererFailureAnalyzer
 import com.sednium.bladelauncher.game.renderer.RendererWorkload
 import com.sednium.bladelauncher.game.support.touch_controller.ControllerProxy
 import com.sednium.bladelauncher.game.tune.GameGraphicsAutoTuner
@@ -151,13 +152,49 @@ class GameLauncher(
 
         GameGraphicsAutoTuner.tuneSettings(version.getGameDir())
 
-        return launchGame(
+        val logFile = getLogFile()
+        val previousLogLength = logFile.takeIf { it.isFile }?.length() ?: 0L
+        val exitCode = launchGame(
             screenSize = screenSize,
             clientJar = clientJar,
             javaRuntime = javaRuntime,
             customArgs = customArgs,
         )
+
+        if (exitCode != 0) {
+            readNewLogContent(logFile, previousLogLength)?.let { newLog ->
+                RendererFailureAnalyzer.findFailure(newLog)?.let { failureLine ->
+                    val renderer = Renderers.getCurrentRenderer()
+                    RendererFailureStore.recordFailure(
+                        gameDir = version.getGameDir(),
+                        minecraftVersion = minecraftVersion ?: version.getVersionName(),
+                        rendererId = renderer.getUniqueIdentifier(),
+                        reason = failureLine
+                    )
+                    Logger.warning(
+                        TAG,
+                        "Detected an explicit renderer initialization failure; " +
+                            "${renderer.getRendererName()} will be skipped on the next automatic launch"
+                    )
+                }
+            }
+        }
+        return exitCode
     }
+
+    private fun readNewLogContent(logFile: File, previousLength: Long): String? = runCatching {
+        if (!logFile.isFile) return@runCatching null
+        java.io.RandomAccessFile(logFile, "r").use { input ->
+            val currentLength = input.length()
+            val start = if (currentLength < previousLength) 0L else previousLength
+            val maxBytes = 2L * 1024L * 1024L
+            input.seek(maxOf(start, currentLength - maxBytes))
+            val remaining = (currentLength - input.filePointer).coerceAtMost(maxBytes).toInt()
+            val bytes = ByteArray(remaining)
+            input.readFully(bytes)
+            String(bytes, Charsets.UTF_8)
+        }
+    }.getOrNull()
 
     override fun MutableMap<String, String>.putJavaArgs() {
         val versionInfo = version.getVersionInfo()
