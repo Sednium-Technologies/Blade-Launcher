@@ -96,7 +96,11 @@ class GameLauncher(
     }
 
     override suspend fun launch(screenSize: IntSize): Int {
-        Renderers.setCurrentRenderer(activity, version.getRenderer())
+        Renderers.setCurrentRenderer(
+            context = activity,
+            uniqueIdentifier = version.getRenderer(),
+            minecraftVersion = version.getVersionInfo()?.minecraftVersion
+        )
 
         val manifest = GSON.fromJson(File(version.getVersionPath(), "${version.getVersionName()}.json").readText(), GameManifest::class.java)
         val clientJar = manifest.inheritsFrom?.let { inheritsFrom ->
