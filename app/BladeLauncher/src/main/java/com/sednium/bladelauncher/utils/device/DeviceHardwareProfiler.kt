@@ -210,10 +210,16 @@ object DeviceHardwareProfiler {
         val rLower = renderer.lowercase()
 
         return when {
-            rLower.contains("adreno") || vLower.contains("qualcomm") -> GpuFamily.QUALCOMM_ADRENO
-            rLower.contains("mali") || rLower.contains("immortalis") || vLower.contains("arm") -> GpuFamily.ARM_MALI
-            rLower.contains("powervr") || rLower.contains("rogue") || rLower.contains("img") || vLower.contains("imagination") || vLower.contains("img") -> GpuFamily.POWERVR
-            rLower.contains("intel") || rLower.contains("mesa") || rLower.contains("llvmpipe") || rLower.contains("ranchu") -> GpuFamily.INTEL_MESA
+            rLower.contains("adreno") -> GpuFamily.QUALCOMM_ADRENO
+            rLower.contains("mali") || rLower.contains("immortalis") -> GpuFamily.ARM_MALI
+            rLower.contains("powervr") || rLower.contains("rogue") ||
+                rLower.contains("bxm") || rLower.contains("bxs") ||
+                rLower.contains("img") || vLower.contains("imagination") || vLower == "img" ->
+                GpuFamily.POWERVR
+            rLower.contains("intel") || rLower.contains("mesa") ||
+                rLower.contains("llvmpipe") || rLower.contains("ranchu") ||
+                vLower.contains("intel") ->
+                GpuFamily.INTEL_MESA
             else -> GpuFamily.UNKNOWN
         }
     }
