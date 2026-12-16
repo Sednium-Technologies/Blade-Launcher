@@ -22,6 +22,12 @@ import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
 import com.sednium.bladelauncher.utils.logging.Logger
 import java.io.File
 
+/**
+ * Applies only safe defaults to a newly-created Minecraft options file.
+ *
+ * Existing graphics options belong to the player. In particular, this class must
+ * never silently enable expensive effects or overwrite settings on every launch.
+ */
 object GameGraphicsAutoTuner {
     private const val TAG = "GraphicsAutoTuner"
 
@@ -29,76 +35,27 @@ object GameGraphicsAutoTuner {
         runCatching {
             val optionsFile = File(gameDir, "options.txt")
             if (optionsFile.exists()) {
-                var content = optionsFile.readText()
-                var modified = false
+                val content = optionsFile.readText()
+                val lines = content.lineSequence().toList()
 
-                if (content.contains("ao:false")) {
-                    content = content.replace("ao:false", "ao:true")
-                    modified = true
-                }
-                if (content.contains("cutoutLeaves:false")) {
-                    content = content.replace("cutoutLeaves:false", "cutoutLeaves:true")
-                    modified = true
-                }
-                if (content.contains("mipmapLevels:0")) {
-                    content = content.replace("mipmapLevels:0", "mipmapLevels:4")
-                    modified = true
-                }
-                if (content.contains("graphicsPreset:\"custom\"") || content.contains("graphicsPreset:\"fast\"")) {
-                    content = content.replace("graphicsPreset:\"custom\"", "graphicsPreset:\"fancy\"")
-                        .replace("graphicsPreset:\"fast\"", "graphicsPreset:\"fancy\"")
-                    modified = true
-                }
-                if (content.contains("renderClouds:\"false\"")) {
-                    content = content.replace("renderClouds:\"false\"", "renderClouds:\"true\"")
-                    modified = true
-                } else if (content.contains("renderClouds:false")) {
-                    content = content.replace("renderClouds:false", "renderClouds:true")
-                    modified = true
-                }
-
-                // If renderDistance is not specified, auto-tune based on hardware profiler.
-                // If it is already present, preserve the user's manual choice.
-                if (!content.contains("renderDistance:")) {
+                // Preserve every existing user option. Add a conservative render
+                // distance only when Minecraft has not written one yet.
+                if (lines.none { it.startsWith("renderDistance:") }) {
                     val optimalChunk = DeviceHardwareProfiler.getOptimalChunkDistance()
-                    val renderDistanceLine = "renderDistance:$optimalChunk"
-                    content = if (content.isEmpty()) {
-                        renderDistanceLine + "\n"
-                    } else if (content.endsWith("\n")) {
-                        content + renderDistanceLine + "\n"
-                    } else {
-                        content + "\n" + renderDistanceLine + "\n"
-                    }
-                    modified = true
-                    Logger.info(TAG, "Auto-tuned renderDistance: $optimalChunk for GPU: ${DeviceHardwareProfiler.getGpuFamily()}")
+                    val separator = if (content.isEmpty() || content.endsWith("\n")) "" else "\n"
+                    optionsFile.writeText(content + separator + "renderDistance:$optimalChunk\n")
+                    Logger.info(TAG, "Added default renderDistance: $optimalChunk for GPU: ${DeviceHardwareProfiler.getGpuFamily()}")
                 } else {
-                    Logger.info(TAG, "Preserving existing user renderDistance setting in options.txt")
-                }
-
-                if (modified) {
-                    optionsFile.writeText(content)
-                    Logger.info(TAG, "Auto-tuned options.txt for optimal block and sky graphics")
+                    Logger.info(TAG, "Preserving existing Minecraft graphics options")
                 }
             } else {
-                // Fresh install: initialize options.txt with optimal chunk distance
                 val optimalChunk = DeviceHardwareProfiler.getOptimalChunkDistance()
                 optionsFile.parentFile?.mkdirs()
                 optionsFile.writeText("renderDistance:$optimalChunk\n")
-                Logger.info(TAG, "Created options.txt with initial optimal renderDistance")
-            }
-
-            val skyboxifyFile = File(gameDir, "config/skyboxify.json")
-            if (skyboxifyFile.exists()) {
-                var content = skyboxifyFile.readText()
-                if (content.contains("\"renderStars\": false") || content.contains("\"renderStars\":false")) {
-                    content = content.replace("\"renderStars\": false", "\"renderStars\": true")
-                        .replace("\"renderStars\":false", "\"renderStars\": true")
-                    skyboxifyFile.writeText(content)
-                    Logger.info(TAG, "Enabled stars in skyboxify.json")
-                }
+                Logger.info(TAG, "Created options.txt with conservative renderDistance: $optimalChunk")
             }
         }.onFailure {
-            Logger.warning(TAG, "Auto-tuning skipped: ${it.message}")
+            Logger.warning(TAG, "Graphics defaults skipped: ${it.message}")
         }
     }
 }
