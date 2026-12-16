@@ -41,10 +41,14 @@ import com.sednium.bladelauncher.game.path.GamePathManager
 import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.plugin.renderer.RendererPluginManager
 import com.sednium.bladelauncher.game.renderer.Renderers
+import com.sednium.bladelauncher.game.renderer.RendererFailureStore
+import com.sednium.bladelauncher.game.renderer.RendererWorkload
 import com.sednium.bladelauncher.game.support.touch_controller.ControllerProxy
 import com.sednium.bladelauncher.game.tune.GameGraphicsAutoTuner
 import com.sednium.bladelauncher.game.version.installed.Version
 import com.sednium.bladelauncher.game.version.installed.VersionInfoParser
+import com.sednium.bladelauncher.game.version.installed.VersionFolders
+import com.sednium.bladelauncher.game.version.mod.AllModReader
 import com.sednium.bladelauncher.game.version.installed.VersionsManager
 import com.sednium.bladelauncher.game.versioninfo.models.GameManifest
 import com.sednium.bladelauncher.path.LibPath
@@ -96,10 +100,27 @@ class GameLauncher(
     }
 
     override suspend fun launch(screenSize: IntSize): Int {
+        val minecraftVersion = version.getVersionInfo()?.minecraftVersion
+        val installedMods = AllModReader(
+            VersionFolders.MOD.getDir(version.getGameDir())
+        ).readAllLocals()
+        val workload = RendererWorkload.fromMods(installedMods)
+        val failedRendererIds = RendererFailureStore.failedRendererIds(
+            version.getGameDir(),
+            minecraftVersion ?: version.getVersionName()
+        )
+
         Renderers.setCurrentRenderer(
             context = activity,
             uniqueIdentifier = version.getRenderer(),
-            minecraftVersion = version.getVersionInfo()?.minecraftVersion
+            minecraftVersion = minecraftVersion,
+            workload = workload,
+            failedRendererIds = failedRendererIds
+        )
+        Logger.info(
+            TAG,
+            "Rendering workload: Sodium=${workload.sodium}, Iris=${workload.iris}, " +
+                "RenderPearl=${workload.renderPearl}; previously failed renderers=$failedRendererIds"
         )
 
         val manifest = GSON.fromJson(File(version.getVersionPath(), "${version.getVersionName()}.json").readText(), GameManifest::class.java)
