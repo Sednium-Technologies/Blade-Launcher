@@ -28,11 +28,13 @@ internal object RendererSelectionPolicy {
         }
         if (usable.isEmpty()) return null
 
-        val notPreviouslyFailed = usable.filterNot { renderer ->
+        val healthy = usable.filterNot { renderer ->
             renderer.getUniqueIdentifier() in failedRendererIds ||
                 renderer.getRendererId() in failedRendererIds
         }
-        val healthy = notPreviouslyFailed.ifEmpty { usable }
+        // If every available renderer has a recent confirmed load failure,
+        // fail clearly instead of cycling back into the same broken choice.
+        if (healthy.isEmpty()) return null
 
         // Sodium/Iris-era pipelines require a modern GL path. Do not choose
         // the GLES2 compatibility renderer when a GLES3+ alternative exists.
