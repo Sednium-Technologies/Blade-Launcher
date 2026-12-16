@@ -9,6 +9,7 @@ import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.renderer.RendererVersionCompatibility
+import com.sednium.bladelauncher.game.renderer.RendererSelectionPolicy
 import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.utils.logging.Logger
@@ -248,11 +249,20 @@ object DeviceHardwareProfiler {
                 maxVersion = renderer.getMaxMCVersion()
             )
         }
-        // Keep a safe fallback if every renderer declares bounds the launcher
-        // cannot satisfy. Built-in renderers generally have no bounds.
+
+        // If every renderer with declared bounds is excluded, retain only
+        // renderers that make no Minecraft-version claim (normally Auto).
+        // Never silently re-introduce a renderer explicitly marked incompatible.
         val compatible = versionCompatible.ifEmpty {
-            Logger.warning(TAG, "No renderer matched Minecraft $minecraftVersion version bounds; using device-compatible list")
-            available
+            val unbounded = available.filter {
+                it.getMinMCVersion() == null && it.getMaxMCVersion() == null
+            }
+            Logger.warning(
+                TAG,
+                "No renderer explicitly supports Minecraft $minecraftVersion; " +
+                    "using only renderers without declared version bounds"
+            )
+            unbounded
         }
 
         if (requested.isNotEmpty() && requested != "auto") {
@@ -260,22 +270,25 @@ object DeviceHardwareProfiler {
                 it.getUniqueIdentifier() == requested || it.getRendererId() == requested
             }
             if (userRenderer != null) return userRenderer
-            Logger.warning(TAG, "Requested renderer '$requested' is unavailable or incompatible with Minecraft $minecraftVersion; resolving automatically")
+            Logger.warning(
+                TAG,
+                "Requested renderer '$requested' is unavailable or incompatible with Minecraft $minecraftVersion; resolving automatically"
+            )
         }
 
-        val candidates = compatible.filter { it.getUniqueIdentifier() != "auto" }.ifEmpty { compatible }
         val hasVulkan = checkVulkanSupport(context.packageManager)
         val gpu = getGpuFamily()
-        val fallback = candidates.firstOrNull() ?: NGGL4ESRenderer
+        val selected = RendererSelectionPolicy.select(
+            candidates = compatible,
+            gpuFamily = gpu,
+            hasVulkan = hasVulkan
+        )
 
-        return when {
-            gpu == GpuFamily.QUALCOMM_ADRENO && hasVulkan ->
-                candidates.find { it is VulkanZinkRenderer } ?: fallback
-            gpu == GpuFamily.POWERVR -> candidates.find { it === NGGL4ESRenderer } ?: fallback
-            gpu == GpuFamily.ARM_MALI -> candidates.find { it === NGGL4ESRenderer } ?: fallback
-            gpu == GpuFamily.INTEL_MESA -> candidates.find { it === NGGL4ESRenderer } ?: fallback
-            else -> fallback
-        }
+        return selected ?: throw IllegalStateException(
+            "No renderer is available for GPU $gpu and Minecraft $minecraftVersion"
+        ).also {
+            Logger.error(TAG, it.message ?: "Renderer selection failed")
+        }.let { throw it }
     }
 
     @JvmOverloads
