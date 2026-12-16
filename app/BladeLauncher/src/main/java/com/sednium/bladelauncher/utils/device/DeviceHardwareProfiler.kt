@@ -24,6 +24,12 @@ enum class GpuFamily {
     UNKNOWN
 }
 
+data class GpuIdentity(
+    val family: GpuFamily,
+    val vendor: String,
+    val renderer: String
+)
+
 object DeviceHardwareProfiler {
     private const val TAG = "HardwareProfiler"
     private const val OVERRIDE_FILE_PATH = "/sdcard/debug_gpu_override.txt"
@@ -235,6 +241,16 @@ object DeviceHardwareProfiler {
             probeGpu()
         }
         return cachedGpuFamily ?: GpuFamily.UNKNOWN
+    }
+
+    /** Returns the exact GL vendor/renderer strings alongside the broad family. */
+    fun getGpuIdentity(): GpuIdentity {
+        val family = getGpuFamily()
+        return GpuIdentity(
+            family = family,
+            vendor = cachedVendorString.orEmpty(),
+            renderer = cachedRendererString.orEmpty()
+        )
     }
 
     fun resolveRenderer(
