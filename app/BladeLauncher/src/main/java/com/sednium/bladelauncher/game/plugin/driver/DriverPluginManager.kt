@@ -34,11 +34,13 @@ import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
 object DriverPluginManager: ApkPluginManager() {
     private val driverList: MutableList<Driver> = mutableListOf()
 
+    @Synchronized
     @JvmStatic
     fun getDriverList(): List<Driver> = driverList.toList()
 
     private lateinit var currentDriver: Driver
 
+    @Synchronized
     @JvmStatic
     @JvmOverloads
     fun setDriverById(driverId: String, context: Context? = null) {
@@ -54,6 +56,7 @@ object DriverPluginManager: ApkPluginManager() {
         com.sednium.bladelauncher.utils.logging.Logger.info("DriverPluginManager", "Current driver set to: ${currentDriver.name} (id: ${currentDriver.id}) for requested: $driverId")
     }
 
+    @Synchronized
     @JvmStatic
     fun getDriver(): Driver = if (::currentDriver.isInitialized) currentDriver else (driverList.find { it.id != "auto" } ?: driverList.firstOrNull() ?: Driver(
         id = "default turnip",
@@ -67,6 +70,7 @@ object DriverPluginManager: ApkPluginManager() {
     /**
      * 初始化驱动器
      */
+    @Synchronized
     fun initDriver(context: Context) {
         driverList.clear()
         val applicationInfo = context.applicationInfo
