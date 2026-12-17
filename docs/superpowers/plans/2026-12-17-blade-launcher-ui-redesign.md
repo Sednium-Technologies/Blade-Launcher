@@ -1,6 +1,12 @@
 # Blade Launcher UI Redesign
 
-Status: design direction, implementation not started.
+Status: implementation started; responsive instance metadata is the first delivered slice.
+
+## Progress
+
+- Added compact Minecraft version, loader, and Java runtime metadata to the mobile launch panel.
+- Added the same metadata to the expanded-width launch panel.
+- The broader navigation, instance dashboard, and Performance Center redesign remain planned, not implemented.
 
 ## Goal
 
