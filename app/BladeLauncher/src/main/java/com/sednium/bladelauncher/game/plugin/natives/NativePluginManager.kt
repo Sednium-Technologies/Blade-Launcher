@@ -77,6 +77,7 @@ object NativePluginManager: ApkPluginManager() {
         nativePlugins.clear()
     }
 
+    @Synchronized
     override fun parseApkPlugin(
         context: Context,
         info: ApplicationInfo,
