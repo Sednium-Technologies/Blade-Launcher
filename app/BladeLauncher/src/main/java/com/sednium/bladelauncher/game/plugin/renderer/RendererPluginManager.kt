@@ -105,24 +105,30 @@ object RendererPluginManager: ApkPluginManager() {
                 val pojavEnvString = metaData.getString("pojavEnv") ?: return
                 val nativeLibraryDir = info.nativeLibraryDir
                 val renderer = rendererString.split(":")
+                // The plugin contract is renderer-id:GL-library:EGL-library.
+                // Reject malformed metadata rather than crashing the whole plugin scan.
+                if (renderer.size < 3 || renderer.take(3).any { it.isBlank() }) return
 
                 var rendererId: String = renderer[0]
                 val envList = mutableMapOf<String, String>()
                 val dlopenList = mutableListOf<String>()
                 pojavEnvString.split(":").forEach { envString ->
-                    if (envString.contains("=")) {
-                        val stringList = envString.split("=")
-                        val key = stringList[0]
-                        val value = stringList[1]
+                    val separator = envString.indexOf('=')
+                    if (separator > 0) {
+                        val key = envString.substring(0, separator).trim()
+                        val value = envString.substring(separator + 1).trim()
                         when (key) {
-                            "POJAV_RENDERER" -> rendererId = value
+                            "POJAV_RENDERER" -> if (value.isNotBlank()) rendererId = value
                             "DLOPEN" -> {
-                                value.split(",").forEach { lib ->
-                                    dlopenList.add(lib)
-                                }
+                                value.split(",")
+                                    .map(String::trim)
+                                    .filter(String::isNotEmpty)
+                                    .forEach(dlopenList::add)
                             }
-                            "LIB_MESA_NAME", "MESA_LIBRARY" -> envList[key] = "$nativeLibraryDir/$value"
-                            else -> envList[key] = value
+                            "LIB_MESA_NAME", "MESA_LIBRARY" -> {
+                                if (value.isNotBlank()) envList[key] = "$nativeLibraryDir/$value"
+                            }
+                            else -> if (value.isNotBlank()) envList[key] = value
                         }
                     }
                 }
