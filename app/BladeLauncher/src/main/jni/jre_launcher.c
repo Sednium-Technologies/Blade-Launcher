@@ -88,12 +88,15 @@ static void abort_waiter_setup() {
     const static int tracked_signals[] = {SIGABRT};
     const static int ntracked = (sizeof(tracked_signals) / sizeof(tracked_signals[0]));
     struct sigaction sigactions[ntracked];
+    memset(sigactions, 0, sizeof(sigactions));
     sigemptyset(&abort_waiter_data.tracked_sigset);
 
     for (size_t i = 0; i < ntracked; i++)
     {
         sigaddset(&abort_waiter_data.tracked_sigset, tracked_signals[i]);
+        sigemptyset(&sigactions[i].sa_mask);
         sigactions[i].sa_handler = abort_waiter_handler;
+        sigactions[i].sa_flags = 0;
     }
 
     if (pipe(abort_waiter_data.pipe) != 0)
