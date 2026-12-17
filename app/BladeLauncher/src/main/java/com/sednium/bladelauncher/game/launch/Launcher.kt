@@ -93,7 +93,13 @@ abstract class Launcher(
     ): Int {
         ZLNativeInvoker.staticLauncher = this
 
-        ZLBridge.setLdLibraryPath(getRuntimeLibraryPath())
+        val runtimeLibraryPath = getRuntimeLibraryPath()
+        if (!ZLBridge.setLdLibraryPath(runtimeLibraryPath)) {
+            Logger.warning(
+                TAG,
+                "Android linker namespace path update was unavailable; continuing with LD_LIBRARY_PATH environment configuration"
+            )
+        }
 
         LoggerBridge.appendTitle("Env Map")
         setEnv(screenSize)
