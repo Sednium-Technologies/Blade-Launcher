@@ -53,6 +53,9 @@ object PluginLoader {
         // Mark incomplete until every plugin manager and registry is refreshed.
         // A failed scan can then be retried on the next call.
         isInitialized = false
+        // Do not leave stale UI/plugin metadata visible if a forced refresh fails
+        // after the managers have started clearing their previous state.
+        allPlugins = emptyList()
 
         val apkPluginList: MutableList<ApkPlugin> = mutableListOf()
 
