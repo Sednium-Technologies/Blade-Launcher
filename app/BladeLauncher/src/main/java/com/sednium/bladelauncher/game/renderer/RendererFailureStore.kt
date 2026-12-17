@@ -54,7 +54,7 @@ object RendererFailureStore {
         val properties = load(gameDir)
         properties.remove("${minecraftVersion}|${rendererId}")
         if (properties.isEmpty()) {
-            runCatching { target.delete() }
+            deleteHistoryFiles(target)
         } else {
             persist(target, properties)
         }
@@ -63,20 +63,28 @@ object RendererFailureStore {
     @Synchronized
     fun clear(gameDir: File, minecraftVersion: String? = null) {
         val target = file(gameDir)
-        if (!target.isFile) return
         if (minecraftVersion == null) {
-            runCatching { target.delete() }
+            deleteHistoryFiles(target)
             return
         }
+        if (!target.isFile && !File(target.parentFile, "${target.name}.bak").isFile) return
         val properties = load(gameDir)
         val prefix = "${minecraftVersion}|"
         properties.stringPropertyNames()
             .filter { it.startsWith(prefix) }
             .forEach { key -> properties.remove(key) }
         if (properties.isEmpty()) {
-            runCatching { target.delete() }
+            deleteHistoryFiles(target)
         } else {
             persist(target, properties)
+        }
+    }
+
+    private fun deleteHistoryFiles(target: File) {
+        runCatching {
+            File(target.parentFile, "${target.name}.tmp").delete()
+            File(target.parentFile, "${target.name}.bak").delete()
+            target.delete()
         }
     }
 
