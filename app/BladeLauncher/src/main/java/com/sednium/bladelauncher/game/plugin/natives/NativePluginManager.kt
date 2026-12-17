@@ -20,6 +20,7 @@ package com.sednium.bladelauncher.game.plugin.natives
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import java.io.File
 import com.sednium.bladelauncher.game.plugin.ApkPlugin
 import com.sednium.bladelauncher.game.plugin.ApkPluginManager
 import com.sednium.bladelauncher.game.plugin.cacheAppIcon
@@ -143,7 +144,11 @@ object NativePluginManager: ApkPluginManager() {
             } else {
                 val path = safePath(
                     baseDir = nativeLibraryDir,
+                    // Placeholder suffixes commonly begin with "/". Treat that
+                    // separator as relative to the plugin directory, not as an
+                    // absolute path that would discard the base directory.
                     input = value.removePrefix(NATIVE_LIB_DIR_PLACEHOLDER)
+                        .trimStart('/', File.separatorChar)
                 )
                 value = path?.toAbsolutePath()?.toString() ?: nativeLibraryDir
             }
