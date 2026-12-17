@@ -28,11 +28,13 @@ import com.sednium.bladelauncher.game.plugin.natives.NativePluginManager
 import com.sednium.bladelauncher.game.plugin.renderer.RendererPluginManager
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.renderer.toInterface
+import com.sednium.bladelauncher.utils.logging.Logger
 
 /**
  * 统一插件的加载，保证仅获取一次应用列表
  */
 object PluginLoader {
+    private const val TAG = "PluginLoader"
     private var isInitialized: Boolean = false
     private const val PACKAGE_FLAGS =
         PackageManager.GET_META_DATA or PackageManager.GET_SHARED_LIBRARY_FILES
@@ -72,11 +74,31 @@ object PluginLoader {
             )
         queryIntentActivities.forEach { resolve ->
             val applicationInfo = resolve.activityInfo.applicationInfo
-            DriverPluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
-            RendererPluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
-            NativePluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
+            val packageName = applicationInfo.packageName
+
+            // A broken third-party plugin must not abort discovery of every other
+            // installed plugin. Keep failures visible in the launcher log.
+            runCatching {
+                DriverPluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
+            }.onFailure {
+                Logger.warning(TAG, "Failed to parse driver plugin from $packageName: ${it.message}")
+            }
+            runCatching {
+                RendererPluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
+            }.onFailure {
+                Logger.warning(TAG, "Failed to parse renderer plugin from $packageName: ${it.message}")
+            }
+            runCatching {
+                NativePluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
+            }.onFailure {
+                Logger.warning(TAG, "Failed to parse native plugin from $packageName: ${it.message}")
+            }
         }
-        FFmpegPluginManager.loadPlugin(context) { apkPluginList.add(it) }
+        runCatching {
+            FFmpegPluginManager.loadPlugin(context) { apkPluginList.add(it) }
+        }.onFailure {
+            Logger.warning(TAG, "Failed to load FFmpeg plugin: ${it.message}")
+        }
 
         if (RendererPluginManager.isAvailable()) {
             RendererPluginManager.getRendererList().filter { plugin ->
