@@ -122,6 +122,21 @@ object Renderers {
     }
 
     /**
+     * Remove previously registered renderer plugins before a plugin refresh.
+     * Built-in renderers are left untouched.
+     */
+    @JvmStatic
+    fun removeRenderers(uniqueIdentifiers: Collection<String>) {
+        if (uniqueIdentifiers.isEmpty()) return
+        val identifiers = uniqueIdentifiers.toSet()
+        val removedCurrent = currentRenderer?.getUniqueIdentifier() in identifiers
+        renderers.removeAll { it.getUniqueIdentifier() in identifiers }
+        if (removedCurrent) currentRenderer = null
+        compatibleRenderers = null
+        Logger.info(TAG, "Removed ${identifiers.size} renderer plugin registration(s)")
+    }
+
+    /**
      * 设置当前的渲染器
      * @param context 用于初始化适配当前设备的渲染器
      * @param uniqueIdentifier 渲染器的唯一标识符，用于找到当前想要设置的渲染器
