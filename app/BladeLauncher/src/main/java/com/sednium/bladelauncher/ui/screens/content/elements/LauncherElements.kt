@@ -253,7 +253,12 @@ fun LaunchGameOperation(
                     return@LaunchedEffect
                 }
 
-                val mcVer = version.getVersionInfo()!!.minecraftVersion
+                // Version metadata can be temporarily unavailable for imported or
+                // partially installed instances. Use the instance ID for failure
+                // history and compatibility checks instead of crashing preflight.
+                val mcVer = version.getVersionInfo()?.minecraftVersion
+                    ?.takeIf { it.isNotBlank() }
+                    ?: version.getVersionName()
                 val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
                 val installedMods = AllModReader(modsDir).readAllLocals()
                 val workload = RendererWorkload.fromMods(installedMods)
