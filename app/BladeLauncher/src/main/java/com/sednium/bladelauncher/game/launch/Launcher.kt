@@ -464,26 +464,64 @@ abstract class Launcher(
         }
     }
 
+    /**
+     * Preloads the selected runtime's JVM before invoking VMLauncher.
+     *
+     * libjvm is mandatory: without it the launcher cannot create a VM. The
+     * remaining libraries vary between JRE/JDK distributions and Java
+     * versions, so they are attempted only when present and remain
+     * best-effort. Their individual linker errors are still emitted by JNI.
+     */
+    @Throws(IOException::class)
     private fun dlopenJavaRuntime() {
-        var javaLibDir = "$runtimeHome${getJavaLibDir()}"
-        val jliLibDir = if (File("$javaLibDir/jli/libjli.so").exists()) "$javaLibDir/jli" else javaLibDir
+        val javaLibDir = "$runtimeHome${if (runtime.isJDK8) "/jre" else ""}${getJavaLibDir()}"
+        val jliCandidate = File(javaLibDir, "jli/libjli.so")
+            .takeIf { it.isFile }
+            ?: File(javaLibDir, "libjli.so")
+        val jvmLibrary = File(javaLibDir + getJvmLibDir(), "libjvm.so")
 
-        if (runtime.isJDK8) {
-            javaLibDir = "$runtimeHome/jre${getJavaLibDir()}"
+        if (!jvmLibrary.isFile) {
+            throw IOException(
+                "Selected Java runtime ${runtime.name} is missing its required JVM library: ${jvmLibrary.absolutePath}"
+            )
         }
-        val jvmLibDir = "$javaLibDir${getJvmLibDir()}"
-        ZLBridge.dlopen("$jliLibDir/libjli.so")
-        ZLBridge.dlopen("$jvmLibDir/libjvm.so")
-        ZLBridge.dlopen("$javaLibDir/libfreetype.so")
-        ZLBridge.dlopen("$javaLibDir/libverify.so")
-        ZLBridge.dlopen("$javaLibDir/libjava.so")
-        ZLBridge.dlopen("$javaLibDir/libnet.so")
-        ZLBridge.dlopen("$javaLibDir/libnio.so")
-        ZLBridge.dlopen("$javaLibDir/libawt.so")
-        ZLBridge.dlopen("$javaLibDir/libawt_headless.so")
-        ZLBridge.dlopen("$javaLibDir/libfontmanager.so")
+        if (!ZLBridge.dlopen(jvmLibrary.absolutePath)) {
+            throw IOException(
+                "Failed to load the required JVM library for runtime ${runtime.name}: ${jvmLibrary.absolutePath}. Check the native linker error above."
+            )
+        }
+
+        val explicitlyLoaded = linkedSetOf<String>()
+        explicitlyLoaded.add(jvmLibrary.canonicalPath)
+
+        fun loadOptional(file: File) {
+            if (!file.isFile) return
+            val canonicalPath = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+            if (!explicitlyLoaded.add(canonicalPath)) return
+            if (!ZLBridge.dlopen(file.absolutePath)) {
+                Logger.warning(TAG, "Optional Java runtime library could not be loaded: ${file.absolutePath}")
+            }
+        }
+
+        loadOptional(jliCandidate)
+        listOf(
+            "libfreetype.so",
+            "libverify.so",
+            "libjava.so",
+            "libnet.so",
+            "libnio.so",
+            "libawt.so",
+            "libawt_headless.so",
+            "libfontmanager.so"
+        ).forEach { name -> loadOptional(File(javaLibDir, name)) }
+
+        // Some runtime builds keep additional JNI libraries in nested folders.
+        // Avoid opening the JVM and explicitly attempted libraries a second time.
         locateLibs(File(runtimeHome)).forEach { file ->
-            ZLBridge.dlopen(file.absolutePath)
+            val canonicalPath = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+            if (explicitlyLoaded.add(canonicalPath)) {
+                ZLBridge.dlopen(file.absolutePath)
+            }
         }
     }
 
