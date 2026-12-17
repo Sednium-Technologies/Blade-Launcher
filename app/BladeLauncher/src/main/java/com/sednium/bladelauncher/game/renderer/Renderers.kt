@@ -38,7 +38,7 @@ private const val TAG = "Renderers"
  */
 object Renderers {
     private val renderers: MutableList<RendererInterface> = mutableListOf()
-    private var compatibleRenderers: Pair<RenderersList, MutableList<RendererInterface>>? = null
+    private var compatibleRenderers: Pair<RenderersList, List<RendererInterface>>? = null
     private var currentRenderer: RendererInterface? = null
     private var isInitialized: Boolean = false
 
@@ -89,7 +89,12 @@ object Renderers {
             rendererNames.add(renderer.getRendererName())
         }
 
-        val rendererPair = Pair(RenderersList(rendererIdentifiers, rendererNames), compatibleRenderers1)
+        // Keep the cached candidate list immutable to callers. A mutable list
+        // escaping here could corrupt future renderer selection without invalidation.
+        val rendererPair = Pair(
+            RenderersList(rendererIdentifiers.toList(), rendererNames.toList()),
+            compatibleRenderers1.toList()
+        )
         compatibleRenderers = rendererPair
         rendererPair
     }
