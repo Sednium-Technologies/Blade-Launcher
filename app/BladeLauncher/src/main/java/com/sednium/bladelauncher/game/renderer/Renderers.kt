@@ -30,6 +30,7 @@ import com.sednium.bladelauncher.utils.device.Architecture
 import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
 import com.sednium.bladelauncher.utils.device.checkVulkanSupport
 import com.sednium.bladelauncher.utils.logging.Logger
+import java.util.Collections
 
 private const val TAG = "Renderers"
 
@@ -92,8 +93,11 @@ object Renderers {
         // Keep the cached candidate list immutable to callers. A mutable list
         // escaping here could corrupt future renderer selection without invalidation.
         val rendererPair = Pair(
-            RenderersList(rendererIdentifiers.toList(), rendererNames.toList()),
-            compatibleRenderers1.toList()
+            RenderersList(
+                Collections.unmodifiableList(ArrayList(rendererIdentifiers)),
+                Collections.unmodifiableList(ArrayList(rendererNames))
+            ),
+            Collections.unmodifiableList(ArrayList(compatibleRenderers1))
         )
         compatibleRenderers = rendererPair
         rendererPair
