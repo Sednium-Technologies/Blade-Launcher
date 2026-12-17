@@ -99,6 +99,9 @@ class GameGraphicsAutoTunerTest {
     @Test
     fun missingGameDirectoryIsCreatedSafely() {
         val missingGameDir = File(gameDir, "new-world")
+        // The local JVM test has no Android Build/GPU runtime. Pin the profiler
+        // to a deterministic device family before asking the tuner for defaults.
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.ARM_MALI)
         GameGraphicsAutoTuner.tuneSettings(missingGameDir)
 
         assertTrue(File(missingGameDir, "options.txt").exists())
