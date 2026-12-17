@@ -57,4 +57,41 @@ class RendererFailureStoreTest {
             gameDir.deleteRecursively()
         }
     }
+    @Test
+    fun recoversBackupSnapshotAndClearRemovesRecoveryFiles() {
+        val gameDir = File(
+            System.getProperty("java.io.tmpdir"),
+            "blade-renderer-recovery-${System.nanoTime()}"
+        )
+        try {
+            RendererFailureStore.recordFailure(
+                gameDir,
+                "1.21.4",
+                "renderer-a",
+                "native library load failed"
+            )
+
+            val history = File(File(gameDir, ".blade"), "renderer-failures.properties")
+            val backup = File(history.parentFile, "${history.name}.bak")
+            assertTrue(history.renameTo(backup))
+
+            assertEquals(
+                setOf("renderer-a"),
+                RendererFailureStore.failedRendererIds(gameDir, "1.21.4")
+            )
+            assertTrue(history.isFile)
+
+            // Simulate a stale backup left after a successful promotion.
+            backup.writeText("stale backup")
+            RendererFailureStore.clear(gameDir)
+
+            assertTrue(!history.exists())
+            assertTrue(!backup.exists())
+            assertTrue(!File(history.parentFile, "${history.name}.tmp").exists())
+            assertTrue(RendererFailureStore.failedRendererIds(gameDir, "1.21.4").isEmpty())
+        } finally {
+            gameDir.deleteRecursively()
+        }
+    }
+
 }
