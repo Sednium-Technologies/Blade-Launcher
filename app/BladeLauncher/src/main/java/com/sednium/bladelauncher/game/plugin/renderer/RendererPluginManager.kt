@@ -38,7 +38,6 @@ object RendererPluginManager: ApkPluginManager() {
      * 获取当前渲染器插件加载的所有渲染器
      */
     @Synchronized
-    @Synchronized
     fun getRendererList(): List<RendererPlugin> = rendererPluginList.toList()
 
     /**
