@@ -52,6 +52,13 @@ object PluginLoader {
         val apkPluginList: MutableList<ApkPlugin> = mutableListOf()
 
         DriverPluginManager.initDriver(context)
+
+        // Remove old adapter instances from the central registry before the
+        // plugin manager discards them. Otherwise force-refresh sees duplicate
+        // identifiers and silently keeps stale paths / metadata.
+        RendererPluginManager.getRendererList()
+            .map { it.uniqueIdentifier }
+            .let(Renderers::removeRenderers)
         RendererPluginManager.clearPlugin()
         NativePluginManager.clearPlugin()
 
