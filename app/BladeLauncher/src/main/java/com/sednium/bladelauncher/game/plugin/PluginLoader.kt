@@ -58,7 +58,7 @@ object PluginLoader {
         // identifiers and silently keeps stale paths / metadata.
         RendererPluginManager.getRendererList()
             .map { it.uniqueIdentifier }
-            .let(Renderers::removeRenderers)
+            .let { identifiers -> Renderers.removeRenderers(identifiers) }
         RendererPluginManager.clearPlugin()
         NativePluginManager.clearPlugin()
 
