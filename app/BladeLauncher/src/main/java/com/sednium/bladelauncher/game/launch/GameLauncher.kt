@@ -262,17 +262,16 @@ class GameLauncher(
         // plugin's private directory first, then the normal native library path.
         val failedDependencies = mutableListOf<String>()
         RendererPluginManager.selectedRendererPlugin?.let { renderer ->
-            renderer.dlopen.forEach { lib ->
-                val pluginPath = "${renderer.path}/$lib"
-                val loaded = ZLBridge.dlopen(pluginPath) ||
-                    ZLBridge.dlopen(findInLdLibPath(lib))
-                if (!loaded) failedDependencies.add(lib)
+            renderer.dlopen.forEach { library ->
+                if (!loadNativeLibrary(library, renderer.path)) {
+                    failedDependencies.add(library)
+                }
             }
         }
 
         val rendererLib = loadGraphicsLibrary() ?: return
-        val loaded = ZLBridge.dlopen(rendererLib) ||
-            ZLBridge.dlopen(findInLdLibPath(rendererLib))
+        val rendererPluginPath = RendererPluginManager.selectedRendererPlugin?.path
+        val loaded = loadNativeLibrary(rendererLib, rendererPluginPath)
         if (!loaded) {
             val dependencyContext = failedDependencies
                 .takeIf { it.isNotEmpty() }
@@ -289,6 +288,43 @@ class GameLauncher(
                 "Renderer library loaded, but plugin dependencies were not found: ${failedDependencies.joinToString()}"
             )
         }
+    }
+
+    /**
+     * Load a native library using deterministic search order:
+     * an explicit absolute path is tried exactly as supplied; relative plugin
+     * dependencies prefer their owning plugin directory, then configured
+     * native search directories, and finally the platform linker lookup.
+     */
+    private fun loadNativeLibrary(
+        library: String,
+        preferredDirectory: String? = null
+    ): Boolean {
+        val requestedFile = File(library)
+        val candidates = if (requestedFile.isAbsolute) {
+            listOf(requestedFile.absolutePath)
+        } else {
+            buildList {
+                preferredDirectory
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { add(File(it, library).absolutePath) }
+                getLibraryPath()
+                    .split(File.pathSeparatorChar)
+                    .filter { it.isNotBlank() }
+                    .forEach { directory -> add(File(directory, library).absolutePath) }
+                add(library)
+            }.distinct()
+        }
+
+        for (candidate in candidates) {
+            if (ZLBridge.dlopen(candidate)) return true
+        }
+
+        Logger.warning(
+            TAG,
+            "Unable to load native library '$library'. Searched: ${candidates.joinToString()}"
+        )
+        return false
     }
 
     private fun recordRendererLoadFailure(library: String) {
