@@ -41,6 +41,12 @@ class RendererFailureStoreTest {
                 RendererFailureStore.failedRendererIds(gameDir, "1.20.1")
             )
 
+            RendererFailureStore.clearRendererFailure(gameDir, "1.21.4", "renderer-a")
+            assertEquals(
+                setOf("renderer-b"),
+                RendererFailureStore.failedRendererIds(gameDir, "1.21.4")
+            )
+
             RendererFailureStore.clear(gameDir, "1.21.4")
             assertTrue(RendererFailureStore.failedRendererIds(gameDir, "1.21.4").isEmpty())
             assertEquals(
