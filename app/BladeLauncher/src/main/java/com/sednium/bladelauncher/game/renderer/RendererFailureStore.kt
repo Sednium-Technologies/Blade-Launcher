@@ -48,6 +48,17 @@ object RendererFailureStore {
     }
 
     @Synchronized
+    fun clearRendererFailure(gameDir: File, minecraftVersion: String, rendererId: String) {
+        if (minecraftVersion.isBlank() || rendererId.isBlank()) return
+        val target = file(gameDir)
+        if (!target.isFile) return
+        val properties = load(gameDir)
+        properties.remove("${minecraftVersion}|${rendererId}")
+        if (properties.isEmpty()) target.delete()
+        else target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
+    }
+
+    @Synchronized
     fun clear(gameDir: File, minecraftVersion: String? = null) {
         val target = file(gameDir)
         if (!target.isFile) return
