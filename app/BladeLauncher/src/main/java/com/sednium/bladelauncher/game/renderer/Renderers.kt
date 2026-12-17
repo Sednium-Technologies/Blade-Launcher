@@ -157,7 +157,7 @@ object Renderers {
      * 设置当前的渲染器
      * @param context 用于初始化适配当前设备的渲染器
      * @param uniqueIdentifier 渲染器的唯一标识符，用于找到当前想要设置的渲染器
-     * @param retryToFirstOnFailure 如果未找到匹配的渲染器，是否跳回渲染器列表的首个渲染器
+     * @param retryToFirstOnFailure If an explicit renderer is unavailable, allow automatic fallback.
      */
     @Synchronized
     fun setCurrentRenderer(
@@ -169,6 +169,20 @@ object Renderers {
         failedRendererIds: Set<String> = emptySet()
     ) {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
+        val requestedExplicitly = uniqueIdentifier.isNotBlank() &&
+            !uniqueIdentifier.equals("auto", ignoreCase = true)
+        val requestedIsAvailable = !requestedExplicitly ||
+            getCompatibleRenderers(context).second.any {
+                it.getUniqueIdentifier() == uniqueIdentifier ||
+                    it.getRendererId() == uniqueIdentifier
+            }
+
+        if (!requestedIsAvailable && !retryToFirstOnFailure) {
+            throw IllegalArgumentException(
+                "Requested renderer '$uniqueIdentifier' is not available on this device"
+            )
+        }
+
         val resolved = DeviceHardwareProfiler.resolveRenderer(
             context = context,
             requested = uniqueIdentifier,
