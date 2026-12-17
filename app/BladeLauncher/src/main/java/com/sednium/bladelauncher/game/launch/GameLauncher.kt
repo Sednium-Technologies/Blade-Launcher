@@ -161,7 +161,15 @@ class GameLauncher(
             customArgs = customArgs,
         )
 
-        if (exitCode != 0) {
+        if (exitCode == 0) {
+            // A clean game session proves this renderer is usable again,
+            // including when the user explicitly overrode a previous failure.
+            RendererFailureStore.clearRendererFailure(
+                gameDir = version.getGameDir(),
+                minecraftVersion = minecraftVersion ?: version.getVersionName(),
+                rendererId = Renderers.getCurrentRenderer().getUniqueIdentifier()
+            )
+        } else {
             readNewLogContent(logFile, previousLogLength)?.let { newLog ->
                 RendererFailureAnalyzer.findFailure(newLog)?.let { failureLine ->
                     val renderer = Renderers.getCurrentRenderer()
