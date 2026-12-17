@@ -95,6 +95,7 @@ object RendererPluginManager: ApkPluginManager() {
     /**
      * 解析 ZalithLauncher、FCL 渲染器插件
      */
+    @Synchronized
     override fun parseApkPlugin(
         context: Context,
         info: ApplicationInfo,
