@@ -96,16 +96,13 @@ object NativePluginManager: ApkPluginManager() {
                 val environment = metaData.getString("environment") ?: return
                 val des = metaData.getString("des") ?: ""
 
-                val envList = if (environment.isNotEmpty()) {
-                    val entries = environment.split(" ")
-                    buildList {
-                        entries.forEach { entry ->
-                            add(parseEntry(entry, nativeLibraryDir))
-                        }
-                    }
-                } else {
-                    emptyList()
-                }
+                val envList = environment
+                    .split(Regex("\\s+"))
+                    .asSequence()
+                    .filter { it.isNotBlank() }
+                    .map { parseEntry(it, nativeLibraryDir) }
+                    .filter { it.isNotEmpty() }
+                    .toList()
 
                 val plugin = NativePlugin(
                     packageName = packageName,
@@ -133,7 +130,11 @@ object NativePluginManager: ApkPluginManager() {
         entry: String,
         nativeLibraryDir: String
     ): String {
-        var (key, value) = entry.split("=")
+        val separator = entry.indexOf('=')
+        if (separator <= 0 || separator == entry.lastIndex) return ""
+
+        val key = entry.substring(0, separator)
+        var value = entry.substring(separator + 1)
 
         if (value.startsWith(NATIVE_LIB_DIR_PLACEHOLDER)) {
             if (value == NATIVE_LIB_DIR_PLACEHOLDER) {
