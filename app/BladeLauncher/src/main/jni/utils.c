@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 
 #include "logger/logger.h"
 
@@ -35,15 +36,24 @@ char** convert_to_char_array(JNIEnv *env, jobjectArray jstringArray) {
         if ((*env)->ExceptionCheck(env) || row == NULL) {
             LOG_TO_E("JVM argument at index %d is null or could not be read", (int) i);
             if (row != NULL) (*env)->DeleteLocalRef(env, row);
-            free_char_array(env, jstringArray, cArray);
+            free_char_array(cArray);
             return NULL;
         }
 
-        cArray[i] = (char *) (*env)->GetStringUTFChars(env, row, NULL);
+        const char *utfChars = (*env)->GetStringUTFChars(env, row, NULL);
+        if (utfChars == NULL || (*env)->ExceptionCheck(env)) {
+            (*env)->DeleteLocalRef(env, row);
+            LOG_TO_E("Unable to read JVM argument at index %d as UTF-8", (int) i);
+            free_char_array(cArray);
+            return NULL;
+        }
+
+        cArray[i] = strdup(utfChars);
+        (*env)->ReleaseStringUTFChars(env, row, utfChars);
         (*env)->DeleteLocalRef(env, row);
-        if (cArray[i] == NULL || (*env)->ExceptionCheck(env)) {
-            LOG_TO_E("Unable to convert JVM argument at index %d to UTF-8", (int) i);
-            free_char_array(env, jstringArray, cArray);
+        if (cArray[i] == NULL) {
+            LOG_TO_E("Unable to copy JVM argument at index %d", (int) i);
+            free_char_array(cArray);
             return NULL;
         }
     }
@@ -62,22 +72,12 @@ jobjectArray convert_from_char_array(JNIEnv *env, char **charArray, int num_rows
 	return resultArr;
 }
 
-void free_char_array(JNIEnv *env, jobjectArray jstringArray, char **charArray) {
+void free_char_array(char **charArray) {
     if (charArray == NULL) return;
 
-    if (env != NULL && jstringArray != NULL) {
-        jsize num_rows = (*env)->GetArrayLength(env, jstringArray);
-        for (jsize i = 0; i < num_rows; i++) {
-            if (charArray[i] == NULL) continue;
-
-            jstring row = (jstring) (*env)->GetObjectArrayElement(env, jstringArray, i);
-            if (row != NULL) {
-                (*env)->ReleaseStringUTFChars(env, row, charArray[i]);
-                (*env)->DeleteLocalRef(env, row);
-            }
-        }
+    for (size_t i = 0; charArray[i] != NULL; i++) {
+        free(charArray[i]);
     }
-
     free(charArray);
 }
 
