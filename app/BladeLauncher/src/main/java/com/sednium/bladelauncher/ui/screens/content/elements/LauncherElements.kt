@@ -268,13 +268,28 @@ fun LaunchGameOperation(
                 )
 
                 // Resolve against this instance's actual game version and enabled render pipeline.
-                Renderers.setCurrentRenderer(
-                    context = activity,
-                    uniqueIdentifier = version.getRenderer(),
-                    minecraftVersion = mcVer,
-                    workload = workload,
-                    failedRendererIds = failedRendererIds
-                )
+                try {
+                    Renderers.setCurrentRenderer(
+                        context = activity,
+                        uniqueIdentifier = version.getRenderer(),
+                        minecraftVersion = mcVer,
+                        workload = workload,
+                        failedRendererIds = failedRendererIds
+                    )
+                } catch (error: IllegalStateException) {
+                    // A device can legitimately have no renderer candidate after
+                    // hardware, game-version, workload and failure-history filters.
+                    // Surface that condition instead of letting LaunchedEffect crash.
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            activity,
+                            error.message ?: activity.getString(R.string.generic_error),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    updateOperation(LaunchGameOperation.None)
+                    return@LaunchedEffect
+                }
                 val currentRenderer = Renderers.getCurrentRenderer()
                 val rendererMinVer = currentRenderer.getMinMCVersion()
                 val rendererMaxVer = currentRenderer.getMaxMCVersion()
