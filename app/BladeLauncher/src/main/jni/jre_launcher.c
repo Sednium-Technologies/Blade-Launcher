@@ -181,8 +181,22 @@ JNIEXPORT jint JNICALL Java_com_oracle_dalvik_VMLauncher_launchJVM(JNIEnv *env, 
         return 0;
     }
 
+    if ((*env)->ExceptionCheck(env)) {
+        LOG_TO_E("JNI exception was pending before JVM argument conversion");
+        return -1;
+    }
+
     int argc = (*env)->GetArrayLength(env, argsArray);
+    if ((*env)->ExceptionCheck(env) || argc <= 0) {
+        LOG_TO_E("Invalid JVM argument array length: %d", argc);
+        return -1;
+    }
+
     char **argv = convert_to_char_array(env, argsArray);
+    if (argv == NULL) {
+        LOG_TO_E("Failed to convert JVM arguments; refusing to launch with an incomplete argv");
+        return -1;
+    }
     LOG_TO_D("Done processing args");
 
     res = launchJVM(argc, argv);
