@@ -129,7 +129,7 @@ object Renderers {
     fun removeRenderers(uniqueIdentifiers: Collection<String>) {
         if (uniqueIdentifiers.isEmpty()) return
         val identifiers = uniqueIdentifiers.toSet()
-        val removedCurrent = currentRenderer?.getUniqueIdentifier() in identifiers
+        val removedCurrent = currentRenderer?.getUniqueIdentifier()?.let { it in identifiers } == true
         renderers.removeAll { it.getUniqueIdentifier() in identifiers }
         if (removedCurrent) currentRenderer = null
         compatibleRenderers = null
