@@ -25,6 +25,7 @@ class PerformancePackResolverTest {
 
     private fun mod(
         id: String = "sodium",
+        versionId: String = "pinned-version-$id",
         required: Boolean = true,
         gameVersions: Set<String> = setOf("1.21.1"),
         loaders: Set<PackLoader> = setOf(PackLoader.FABRIC),
@@ -33,7 +34,7 @@ class PerformancePackResolverTest {
         conflicts: Set<String> = emptySet()
     ) = PerformanceModSpec(
         projectId = id,
-        versionId = "pinned-version-$id",
+        versionId = versionId,
         fileName = "$id.jar",
         downloadUrl = "https://cdn.example.invalid/$id.jar",
         sha512 = "a".repeat(128),
