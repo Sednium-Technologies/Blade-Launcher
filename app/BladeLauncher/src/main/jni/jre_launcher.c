@@ -107,6 +107,7 @@ static bool abort_waiter_setup(void) {
     const int tracked_signals[] = { SIGABRT };
     const size_t ntracked = sizeof(tracked_signals) / sizeof(tracked_signals[0]);
     struct sigaction action;
+    sigset_t previous_mask;
     memset(&action, 0, sizeof(action));
     sigemptyset(&abort_waiter_data.tracked_sigset);
     sigemptyset(&action.sa_mask);
@@ -117,8 +118,19 @@ static bool abort_waiter_setup(void) {
         sigaddset(&abort_waiter_data.tracked_sigset, tracked_signals[i]);
     }
 
+    // Block SIGABRT before creating the waiter so the new thread inherits
+    // the blocked mask. This closes the startup race before its read loop.
+    int mask_result = pthread_sigmask(
+        SIG_BLOCK, &abort_waiter_data.tracked_sigset, &previous_mask
+    );
+    if (mask_result != 0) {
+        LOG_TO_E("Failed to block SIGABRT during waiter setup: %s", strerror(mask_result));
+        return false;
+    }
+
     if (pipe(abort_waiter_data.pipe) != 0) {
         LOG_TO_E("Failed to set up abort waiter pipe: %s", strerror(errno));
+        pthread_sigmask(SIG_SETMASK, &previous_mask, NULL);
         return false;
     }
 
@@ -129,6 +141,7 @@ static bool abort_waiter_setup(void) {
         close(abort_waiter_data.pipe[1]);
         abort_waiter_data.pipe[0] = -1;
         abort_waiter_data.pipe[1] = -1;
+        pthread_sigmask(SIG_SETMASK, &previous_mask, NULL);
         return false;
     }
     abort_waiter_started = true;
@@ -143,12 +156,29 @@ static bool abort_waiter_setup(void) {
         close(abort_waiter_data.pipe[1]);
         abort_waiter_data.pipe[0] = -1;
         abort_waiter_data.pipe[1] = -1;
+        pthread_sigmask(SIG_SETMASK, &previous_mask, NULL);
+        return false;
+    }
+
+    mask_result = pthread_sigmask(SIG_SETMASK, &previous_mask, NULL);
+    if (mask_result != 0) {
+        LOG_TO_E("Failed to restore caller signal mask after waiter setup: %s", strerror(mask_result));
+        if (original_abort_action_valid) {
+            sigaction(SIGABRT, &original_abort_action, NULL);
+        }
+        int stop = 0;
+        (void) write(abort_waiter_data.pipe[1], &stop, sizeof(stop));
+        pthread_join(abort_waiter_tid, NULL);
+        abort_waiter_started = false;
+        close(abort_waiter_data.pipe[0]);
+        close(abort_waiter_data.pipe[1]);
+        abort_waiter_data.pipe[0] = -1;
+        abort_waiter_data.pipe[1] = -1;
         return false;
     }
 
     return true;
 }
-
 static void abort_waiter_cleanup(void) {
     if (original_abort_action_valid) {
         sigaction(SIGABRT, &original_abort_action, NULL);
