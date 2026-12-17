@@ -382,6 +382,7 @@ abstract class Launcher(
             "/vendor/$libDirName/hw",
             "/system_ext/$libDirName",
             RendererPluginManager.selectedRendererPlugin?.path,
+            *NativePluginManager.getPaths().toTypedArray(),
             PathManager.DIR_RUNTIME_MOD?.absolutePath,
             PathManager.DIR_NATIVE_LIB
         )
