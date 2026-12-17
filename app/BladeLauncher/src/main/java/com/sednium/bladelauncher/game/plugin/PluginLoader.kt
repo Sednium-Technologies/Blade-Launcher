@@ -50,13 +50,17 @@ object PluginLoader {
     @SuppressLint("QueryPermissionsNeeded")
     fun loadAllPlugins(context: Context, force: Boolean = false) {
         if (isInitialized && !force) return
-        // Mark incomplete until every plugin manager and registry is refreshed.
-        // A failed scan can then be retried on the next call.
-        isInitialized = false
-        // Do not leave stale UI/plugin metadata visible if a forced refresh fails
-        // after the managers have started clearing their previous state.
-        allPlugins = emptyList()
 
+        // Query the package list before mutating any manager. If Android package
+        // discovery fails, the currently loaded plugin state remains usable.
+        val queryIntentActivities = context.packageManager.queryIntentActivities(
+            Intent("android.intent.action.MAIN"),
+            PACKAGE_FLAGS
+        )
+
+        // Mark incomplete only once refresh is actually about to mutate state.
+        isInitialized = false
+        allPlugins = emptyList()
         val apkPluginList: MutableList<ApkPlugin> = mutableListOf()
 
         DriverPluginManager.initDriver(context)
@@ -70,37 +74,32 @@ object PluginLoader {
         RendererPluginManager.clearPlugin()
         NativePluginManager.clearPlugin()
 
-        val queryIntentActivities =
-            context.packageManager.queryIntentActivities(
-                Intent("android.intent.action.MAIN"),
-                PACKAGE_FLAGS
-            )
         queryIntentActivities.forEach { resolve ->
             val applicationInfo = resolve.activityInfo.applicationInfo
             val packageName = applicationInfo.packageName
 
             // A broken third-party plugin must not abort discovery of every other
             // installed plugin. Keep failures visible in the launcher log.
-            runCatching {
+            try {
                 DriverPluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
-            }.onFailure {
-                Logger.warning(TAG, "Failed to parse driver plugin from $packageName: ${it.message}")
+            } catch (exception: Exception) {
+                Logger.warning(TAG, "Failed to parse driver plugin from $packageName: ${exception.message}")
             }
-            runCatching {
+            try {
                 RendererPluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
-            }.onFailure {
-                Logger.warning(TAG, "Failed to parse renderer plugin from $packageName: ${it.message}")
+            } catch (exception: Exception) {
+                Logger.warning(TAG, "Failed to parse renderer plugin from $packageName: ${exception.message}")
             }
-            runCatching {
+            try {
                 NativePluginManager.parseApkPlugin(context, applicationInfo) { apkPluginList.add(it) }
-            }.onFailure {
-                Logger.warning(TAG, "Failed to parse native plugin from $packageName: ${it.message}")
+            } catch (exception: Exception) {
+                Logger.warning(TAG, "Failed to parse native plugin from $packageName: ${exception.message}")
             }
         }
-        runCatching {
+        try {
             FFmpegPluginManager.loadPlugin(context) { apkPluginList.add(it) }
-        }.onFailure {
-            Logger.warning(TAG, "Failed to load FFmpeg plugin: ${it.message}")
+        } catch (exception: Exception) {
+            Logger.warning(TAG, "Failed to load FFmpeg plugin: ${exception.message}")
         }
 
         if (RendererPluginManager.isAvailable()) {
