@@ -65,7 +65,7 @@ object RendererFailureStore {
         val target = file(gameDir)
         if (!target.isFile) return
         if (minecraftVersion == null) {
-            target.delete()
+            runCatching { target.delete() }
             return
         }
         val properties = load(gameDir)
