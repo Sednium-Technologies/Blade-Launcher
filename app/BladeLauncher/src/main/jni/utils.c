@@ -101,6 +101,17 @@ JNIEXPORT jboolean JNICALL Java_com_sednium_bladelauncher_bridge_ZLBridge_setLdL
         }
     }
 
+    // Some Android releases expose the linker entry point through the
+    // process-wide namespace rather than the libdl handle.
+    if (symbol == NULL) {
+        dlerror();
+        symbol = dlsym(RTLD_DEFAULT, "android_update_LD_LIBRARY_PATH");
+        if (symbol == NULL) {
+            dlerror();
+            symbol = dlsym(RTLD_DEFAULT, "__loader_android_update_LD_LIBRARY_PATH");
+        }
+    }
+
     if (symbol == NULL) {
         const char *error = dlerror();
         LOG_TO_E("Unable to resolve android_update_LD_LIBRARY_PATH: %s",
