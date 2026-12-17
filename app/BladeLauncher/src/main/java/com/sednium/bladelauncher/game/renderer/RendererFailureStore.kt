@@ -86,9 +86,32 @@ object RendererFailureStore {
      */
     private fun persist(target: File, properties: Properties) {
         runCatching {
-            target.parentFile?.mkdirs()
-            target.outputStream().use {
-                properties.store(it, "Blade Launcher confirmed renderer load failures")
+            val parent = target.parentFile ?: return@runCatching
+            if (!parent.exists() && !parent.mkdirs() && !parent.isDirectory) {
+                return@runCatching
+            }
+
+            // Write a complete snapshot before replacing the live file. A process
+            // interruption during Properties.store must not truncate the previous
+            // renderer history and make every recorded failure disappear.
+            val temporary = File(parent, "${target.name}.tmp")
+            try {
+                temporary.outputStream().use { output ->
+                    properties.store(output, "Blade Launcher confirmed renderer load failures")
+                    output.fd.sync()
+                }
+
+                if (!temporary.renameTo(target)) {
+                    // Some filesystems do not replace an existing destination via
+                    // renameTo. Keep the diagnostic store best-effort on those
+                    // filesystems rather than allowing storage to block launch.
+                    target.outputStream().use { output ->
+                        properties.store(output, "Blade Launcher confirmed renderer load failures")
+                        output.flush()
+                    }
+                }
+            } finally {
+                if (temporary.exists()) temporary.delete()
             }
         }
     }
