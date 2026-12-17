@@ -390,6 +390,30 @@ private fun PortraitLaunchBar(
                 }
             }
 
+            version?.takeIf { !isRefreshing && it.isValid() }?.let { selectedVersion ->
+                val info = selectedVersion.getVersionInfo()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    InstanceMetaChip(
+                        label = "MC",
+                        value = info?.minecraftVersion ?: selectedVersion.getVersionName(),
+                        modifier = Modifier.weight(1.2f)
+                    )
+                    InstanceMetaChip(
+                        label = "LOADER",
+                        value = info?.loaderInfo?.let { "${it.loader.displayName} ${it.version}".trim() } ?: "Vanilla",
+                        modifier = Modifier.weight(1f)
+                    )
+                    InstanceMetaChip(
+                        label = "JAVA",
+                        value = selectedVersion.getJavaRuntime().ifBlank { "Auto" },
+                        modifier = Modifier.weight(0.9f)
+                    )
+                }
+            }
+
             ScalingActionButton(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -412,6 +436,38 @@ private fun PortraitLaunchBar(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun InstanceMetaChip(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
