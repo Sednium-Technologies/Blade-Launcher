@@ -255,13 +255,15 @@ class GameLauncher(
         super.dlopenEngine()
         appendTitle("DLOPEN Renderer")
 
-        // Load plugin dependencies before the main renderer library.
+        // Load plugin dependencies before the main renderer library. Try the
+        // plugin's private directory first, then the normal native library path.
+        val failedDependencies = mutableListOf<String>()
         RendererPluginManager.selectedRendererPlugin?.let { renderer ->
             renderer.dlopen.forEach { lib ->
-                val path = "${renderer.path}/$lib"
-                if (!ZLBridge.dlopen(path)) {
-                    recordRendererLoadFailure(path)
-                }
+                val pluginPath = "${renderer.path}/$lib"
+                val loaded = ZLBridge.dlopen(pluginPath) ||
+                    ZLBridge.dlopen(findInLdLibPath(lib))
+                if (!loaded) failedDependencies.add(lib)
             }
         }
 
@@ -269,7 +271,20 @@ class GameLauncher(
         val loaded = ZLBridge.dlopen(rendererLib) ||
             ZLBridge.dlopen(findInLdLibPath(rendererLib))
         if (!loaded) {
-            recordRendererLoadFailure(rendererLib)
+            val dependencyContext = failedDependencies
+                .takeIf { it.isNotEmpty() }
+                ?.joinToString()
+                ?.let { " (unresolved plugin dependencies: $it)" }
+                .orEmpty()
+            recordRendererLoadFailure("$rendererLib$dependencyContext")
+        } else if (failedDependencies.isNotEmpty()) {
+            // A dependency may be optional or already provided by another
+            // loaded library. Do not blacklist a renderer when its main library
+            // loaded successfully; retain the warning for diagnostics only.
+            Logger.warning(
+                TAG,
+                "Renderer library loaded, but plugin dependencies were not found: ${failedDependencies.joinToString()}"
+            )
         }
     }
 
