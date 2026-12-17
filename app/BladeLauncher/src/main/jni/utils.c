@@ -14,18 +14,42 @@ typedef void (*android_update_LD_LIBRARY_PATH_t)(char*);
 long shared_awt_surface;
 
 char** convert_to_char_array(JNIEnv *env, jobjectArray jstringArray) {
-	int num_rows = (*env)->GetArrayLength(env, jstringArray);
-	char **cArray = (char **) malloc(num_rows * sizeof(char*));
-	jstring row;
-	
-	for (int i = 0; i < num_rows; i++) {
-		row = (jstring) (*env)->GetObjectArrayElement(env, jstringArray, i);
-		cArray[i] = (char*)(*env)->GetStringUTFChars(env, row, 0);
+    if (env == NULL || jstringArray == NULL) {
+        return NULL;
     }
-	
+
+    jsize num_rows = (*env)->GetArrayLength(env, jstringArray);
+    if ((*env)->ExceptionCheck(env)) {
+        return NULL;
+    }
+
+    // Keep a trailing NULL so the result is safe for APIs expecting argv.
+    char **cArray = (char **) calloc((size_t) num_rows + 1, sizeof(char *));
+    if (cArray == NULL) {
+        LOG_TO_E("Unable to allocate native JVM argument array");
+        return NULL;
+    }
+
+    for (jsize i = 0; i < num_rows; i++) {
+        jstring row = (jstring) (*env)->GetObjectArrayElement(env, jstringArray, i);
+        if ((*env)->ExceptionCheck(env) || row == NULL) {
+            LOG_TO_E("JVM argument at index %d is null or could not be read", (int) i);
+            if (row != NULL) (*env)->DeleteLocalRef(env, row);
+            free_char_array(env, jstringArray, cArray);
+            return NULL;
+        }
+
+        cArray[i] = (char *) (*env)->GetStringUTFChars(env, row, NULL);
+        (*env)->DeleteLocalRef(env, row);
+        if (cArray[i] == NULL || (*env)->ExceptionCheck(env)) {
+            LOG_TO_E("Unable to convert JVM argument at index %d to UTF-8", (int) i);
+            free_char_array(env, jstringArray, cArray);
+            return NULL;
+        }
+    }
+
     return cArray;
 }
-
 jobjectArray convert_from_char_array(JNIEnv *env, char **charArray, int num_rows) {
 	jobjectArray resultArr = (*env)->NewObjectArray(env, num_rows, (*env)->FindClass(env, "java/lang/String"), NULL);
 	jstring row;
@@ -38,14 +62,23 @@ jobjectArray convert_from_char_array(JNIEnv *env, char **charArray, int num_rows
 	return resultArr;
 }
 
-void free_char_array(JNIEnv *env, jobjectArray jstringArray, const char **charArray) {
-	int num_rows = (*env)->GetArrayLength(env, jstringArray);
-	jstring row;
-	
-	for (int i = 0; i < num_rows; i++) {
-		row = (jstring) (*env)->GetObjectArrayElement(env, jstringArray, i);
-		(*env)->ReleaseStringUTFChars(env, row, charArray[i]);
-	}
+void free_char_array(JNIEnv *env, jobjectArray jstringArray, char **charArray) {
+    if (charArray == NULL) return;
+
+    if (env != NULL && jstringArray != NULL) {
+        jsize num_rows = (*env)->GetArrayLength(env, jstringArray);
+        for (jsize i = 0; i < num_rows; i++) {
+            if (charArray[i] == NULL) continue;
+
+            jstring row = (jstring) (*env)->GetObjectArrayElement(env, jstringArray, i);
+            if (row != NULL) {
+                (*env)->ReleaseStringUTFChars(env, row, charArray[i]);
+                (*env)->DeleteLocalRef(env, row);
+            }
+        }
+    }
+
+    free(charArray);
 }
 
 jstring convertStringJVM(JNIEnv* srcEnv, JNIEnv* dstEnv, jstring srcStr) {
