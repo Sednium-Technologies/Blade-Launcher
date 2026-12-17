@@ -101,15 +101,28 @@ object RendererFailureStore {
                     output.fd.sync()
                 }
 
-                if (!temporary.renameTo(target)) {
-                    // Some filesystems do not replace an existing destination via
-                    // renameTo. Keep the diagnostic store best-effort on those
-                    // filesystems rather than allowing storage to block launch.
-                    target.outputStream().use { output ->
-                        properties.store(output, "Blade Launcher confirmed renderer load failures")
-                        output.flush()
-                    }
+                // File.renameTo does not reliably replace an existing file on
+                // Android filesystems. Move the old snapshot aside first, then
+                // promote the fully-written temporary file. load() recovers the
+                // backup if the process is interrupted between these operations.
+                val backup = File(parent, "${target.name}.bak")
+                if (backup.exists() && !backup.delete()) {
+                    return@runCatching
                 }
+
+                val hadPreviousSnapshot = target.exists()
+                if (hadPreviousSnapshot && !target.renameTo(backup)) {
+                    return@runCatching
+                }
+
+                if (!temporary.renameTo(target)) {
+                    if (hadPreviousSnapshot && backup.exists()) {
+                        backup.renameTo(target)
+                    }
+                    return@runCatching
+                }
+
+                if (backup.exists()) backup.delete()
             } finally {
                 if (temporary.exists()) temporary.delete()
             }
@@ -118,6 +131,15 @@ object RendererFailureStore {
 
     private fun load(gameDir: File): Properties = Properties().apply {
         val source = file(gameDir)
-        if (source.isFile) runCatching { source.inputStream().use { load(it) } }
+        val backup = File(source.parentFile, "${source.name}.bak")
+        // A process may stop after the previous snapshot was moved aside but
+        // before the new temporary snapshot was promoted.
+        if (!source.isFile && backup.isFile) {
+            runCatching { backup.renameTo(source) }
+        }
+        val readable = source.takeIf { it.isFile } ?: backup
+        if (readable.isFile) {
+            runCatching { readable.inputStream().use { load(it) } }
+        }
     }
 }
