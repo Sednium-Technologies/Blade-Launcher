@@ -107,9 +107,12 @@ class GameLauncher(
             VersionFolders.MOD.getDir(version.getGameDir())
         ).readAllLocals()
         val workload = RendererWorkload.fromMods(installedMods)
+        val failureScopeVersion = minecraftVersion
+            ?.takeIf { it.isNotBlank() }
+            ?: "instance:${version.getVersionName()}"
         val failedRendererIds = RendererFailureStore.failedRendererIds(
             version.getGameDir(),
-            minecraftVersion ?: version.getVersionName()
+            failureScopeVersion
         )
 
         Renderers.setCurrentRenderer(
@@ -166,7 +169,7 @@ class GameLauncher(
             // including when the user explicitly overrode a previous failure.
             RendererFailureStore.clearRendererFailure(
                 gameDir = version.getGameDir(),
-                minecraftVersion = minecraftVersion ?: version.getVersionName(),
+                minecraftVersion = failureScopeVersion,
                 rendererId = Renderers.getCurrentRenderer().getUniqueIdentifier()
             )
         } else {
@@ -175,7 +178,7 @@ class GameLauncher(
                     val renderer = Renderers.getCurrentRenderer()
                     RendererFailureStore.recordFailure(
                         gameDir = version.getGameDir(),
-                        minecraftVersion = minecraftVersion ?: version.getVersionName(),
+                        minecraftVersion = failureScopeVersion,
                         rendererId = renderer.getUniqueIdentifier(),
                         reason = failureLine
                     )
@@ -291,7 +294,9 @@ class GameLauncher(
     private fun recordRendererLoadFailure(library: String) {
         val renderer = runCatching { Renderers.getCurrentRenderer() }.getOrNull()
         val rendererId = renderer?.getUniqueIdentifier() ?: return
-        val minecraftVersion = version.getVersionInfo()?.minecraftVersion ?: version.getVersionName()
+        val minecraftVersion = version.getVersionInfo()?.minecraftVersion
+            ?.takeIf { it.isNotBlank() }
+            ?: "instance:${version.getVersionName()}"
         RendererFailureStore.recordFailure(
             gameDir = version.getGameDir(),
             minecraftVersion = minecraftVersion,
