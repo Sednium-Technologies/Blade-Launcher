@@ -83,7 +83,6 @@ object RendererPluginManager: ApkPluginManager() {
      */
     @Synchronized
     @JvmStatic
-    @Synchronized
     fun isConfigurablePlugin(rendererUniqueIdentifier: String): Boolean {
         val renderer = apkRendererPluginList.find { it.uniqueIdentifier == rendererUniqueIdentifier }
         return renderer?.packageName in setOf(
