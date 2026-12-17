@@ -48,9 +48,10 @@ object Renderers {
         reset: Boolean = false
     ) {
         if (isInitialized && !reset) return
-        isInitialized = true
 
         if (reset) {
+            // Do not expose a partially rebuilt registry as initialized.
+            isInitialized = false
             renderers.clear()
             compatibleRenderers = null
             currentRenderer = null
@@ -65,6 +66,7 @@ object Renderers {
             FreedrenoRenderer,
             PanfrostRenderer
         )
+        isInitialized = true
     }
 
     /**
@@ -144,10 +146,11 @@ object Renderers {
         if (uniqueIdentifiers.isEmpty()) return
         val identifiers = uniqueIdentifiers.toSet()
         val removedCurrent = currentRenderer?.getUniqueIdentifier()?.let { it in identifiers } == true
+        val removedCount = renderers.count { it.getUniqueIdentifier() in identifiers }
         renderers.removeAll { it.getUniqueIdentifier() in identifiers }
         if (removedCurrent) currentRenderer = null
         compatibleRenderers = null
-        Logger.info(TAG, "Removed ${identifiers.size} renderer plugin registration(s)")
+        Logger.info(TAG, "Removed $removedCount renderer plugin registration(s)")
     }
 
     /**
