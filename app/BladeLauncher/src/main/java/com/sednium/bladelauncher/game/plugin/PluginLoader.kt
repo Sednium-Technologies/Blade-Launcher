@@ -44,10 +44,13 @@ object PluginLoader {
         private set
 
     @JvmStatic
+    @Synchronized
     @SuppressLint("QueryPermissionsNeeded")
     fun loadAllPlugins(context: Context, force: Boolean = false) {
         if (isInitialized && !force) return
-        isInitialized = true
+        // Mark incomplete until every plugin manager and registry is refreshed.
+        // A failed scan can then be retried on the next call.
+        isInitialized = false
 
         val apkPluginList: MutableList<ApkPlugin> = mutableListOf()
 
@@ -87,5 +90,6 @@ object PluginLoader {
 
         //全部已加载的插件
         allPlugins = apkPluginList.sortedBy { it.appName }
+        isInitialized = true
     }
 }
