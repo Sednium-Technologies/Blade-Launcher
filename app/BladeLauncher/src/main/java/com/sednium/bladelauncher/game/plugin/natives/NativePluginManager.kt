@@ -36,17 +36,20 @@ object NativePluginManager: ApkPluginManager() {
     /**
      * 获取全部已加载的原生库插件
      */
+    @Synchronized
     fun getPlugins(): List<NativePlugin> = nativePlugins.toList()
 
     /**
      * 获取所有未禁用的原生库插件
      */
+    @Synchronized
     fun getCheckedPlugins(): List<NativePlugin> =
         nativePlugins.filter { it.packageName !in disabledPlugins }
 
     /**
      * 获取所有未禁用的原生库插件的 native lib dir
      */
+    @Synchronized
     fun getPaths(): List<String> {
         return buildList {
             nativePlugins.forEach { plugin ->
@@ -59,6 +62,7 @@ object NativePluginManager: ApkPluginManager() {
     /**
      * 获取所有未禁用的原生库插件的 JVM 环境参数
      */
+    @Synchronized
     fun getJVMEnv(): List<String> {
         return buildList {
             nativePlugins.forEach { plugin ->
@@ -68,6 +72,7 @@ object NativePluginManager: ApkPluginManager() {
         }
     }
 
+    @Synchronized
     fun clearPlugin() {
         nativePlugins.clear()
     }
