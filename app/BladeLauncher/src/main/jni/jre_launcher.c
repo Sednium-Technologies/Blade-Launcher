@@ -118,7 +118,7 @@ static void abort_waiter_setup() {
     {
         if (sigaction(tracked_signals[i], &sigactions[i], NULL) != 0)
         {
-            printf("Failed to set signal hander for signal %i: %s", i, strerror(errno));
+            printf("Failed to set signal handler for signal %i: %s\\n", tracked_signals[i], strerror(errno));
         }
     }
 }
