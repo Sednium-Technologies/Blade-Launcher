@@ -121,9 +121,9 @@ object RendererPluginManager: ApkPluginManager() {
                             "POJAV_RENDERER" -> if (value.isNotBlank()) rendererId = value
                             "DLOPEN" -> {
                                 value.split(",")
-                                    .map(String::trim)
-                                    .filter(String::isNotEmpty)
-                                    .forEach(dlopenList::add)
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .forEach { dlopenList.add(it) }
                             }
                             "LIB_MESA_NAME", "MESA_LIBRARY" -> {
                                 if (value.isNotBlank()) envList[key] = "$nativeLibraryDir/$value"
