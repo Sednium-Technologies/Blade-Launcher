@@ -144,13 +144,14 @@ static jint launchJVM(int margc, char** margv) {
    }
    LOG_TO_D("Found JLI lib");
 
+   dlerror();
    JLI_Launch_func *pJLI_Launch = (JLI_Launch_func *)dlsym(libjli, "JLI_Launch");
-    // Boardwalk: silence
-    // LOGD("JLI_Launch = 0x%x", *(int*)&pJLI_Launch);
+   const char *jli_symbol_error = dlerror();
 
-   if (NULL == pJLI_Launch)
+   if (NULL == pJLI_Launch || jli_symbol_error != NULL)
    {
-       LOG_TO_E("JLI_Launch = NULL");
+       LOG_TO_E("Unable to resolve JLI_Launch from libjli.so: %s",
+                jli_symbol_error != NULL ? jli_symbol_error : "symbol unavailable");
        return -1;
    }
 
