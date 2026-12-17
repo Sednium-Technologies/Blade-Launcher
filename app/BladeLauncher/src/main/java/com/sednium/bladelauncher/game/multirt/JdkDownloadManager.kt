@@ -43,7 +43,7 @@ object JdkDownloadManager {
     val downloadingVersions = _downloadingVersions.asStateFlow()
 
     // HostCraft Android OpenJDK build mirror (pinned active releases with pre-built aarch64, arm, x86_64, x86)
-    private const val HOSTRUNTIME_BASE_URL = "https://github.com/Project-crafting/openjdk-android-hostcraft/releases/download/openjdk-2026.11.01-0456"
+    private const val HOSTRUNTIME_BASE_URL = "https://github.com/Project-crafting/openjdk-android-hostcraft/releases/download/openjdk-2026.10.25-0344"
 
     val availableJdks: List<JdkCatalogItem> = listOf(
         JdkCatalogItem(
@@ -126,7 +126,8 @@ object JdkDownloadManager {
         val internalJre = com.sednium.bladelauncher.components.jre.Jre.entries.firstOrNull { it.majorVersion == item.majorVersion }
         if (internalJre != null) {
             val unpackTask = com.sednium.bladelauncher.components.jre.UnpackJreTask(context, internalJre)
-            Logger.info(TAG, "Runtime ${item.runtimeName} is bundled in APK assets. Unpacking directly from assets via UnpackJreTask...")
+            if (!unpackTask.isCheckFailed()) {
+                Logger.info(TAG, "Runtime ${item.runtimeName} is bundled for this architecture. Unpacking directly from APK assets...")
             try {
                 _downloadingVersions.value = _downloadingVersions.value + (item.majorVersion to 0.3f)
                 onProgress(0.3f)
@@ -154,16 +155,22 @@ object JdkDownloadManager {
                 }
                 return@withContext
             }
+            } else {
+                Logger.warning(
+                    TAG,
+                    "Bundled runtime ${item.runtimeName} is unavailable for this device architecture; trying the remote runtime archive."
+                )
+            }
         }
 
         val archAndroid = Architecture.archAsStringAndroid(ZLApplication.DEVICE_ARCHITECTURE)
         val archGeneric = Architecture.archAsString(ZLApplication.DEVICE_ARCHITECTURE)
         val primaryUrl = item.downloadUrls[archAndroid]
             ?: item.downloadUrls[archGeneric]
-            ?: item.downloadUrls["arm64-v8a"]
-            ?: item.downloadUrls["arm64"]
             ?: run {
-                val err = IllegalStateException("No compatible download URL found for arch $archAndroid")
+                val err = IllegalStateException(
+                    "No Java ${item.majorVersion} runtime archive is published for this device architecture ($archAndroid / $archGeneric)."
+                )
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, err.message, Toast.LENGTH_LONG).show()
                     onError(err)
