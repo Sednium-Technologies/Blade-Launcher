@@ -186,11 +186,18 @@ object DeviceHardwareProfiler {
             Logger.warning(TAG, "Failed to probe GPU: ${e.message}")
             cachedGpuFamily = GpuFamily.UNKNOWN
         } finally {
-            // Restore the caller's EGL state before releasing the probe resources.
+            // eglMakeCurrent validates the currently bound client API against
+            // the target context. Restore the caller's API before its context.
+            if (previousApi != EGL14.EGL_NONE && !EGL14.eglBindAPI(previousApi)) {
+                Logger.warning(TAG, "GPU probe: failed to restore previous EGL client API (EGL 0x${Integer.toHexString(EGL14.eglGetError())})")
+            }
+
             if (previousContext != EGL14.EGL_NO_CONTEXT && previousDisplay != EGL14.EGL_NO_DISPLAY) {
                 if (!EGL14.eglMakeCurrent(previousDisplay, previousDrawSurface, previousReadSurface, previousContext)) {
                     Logger.warning(TAG, "GPU probe: failed to restore previous EGL context (EGL 0x${Integer.toHexString(EGL14.eglGetError())})")
-                    EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+                    if (display != EGL14.EGL_NO_DISPLAY) {
+                        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+                    }
                 }
             } else if (display != EGL14.EGL_NO_DISPLAY) {
                 EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
@@ -201,7 +208,6 @@ object DeviceHardwareProfiler {
                 if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context)
                 if (initialized) EGL14.eglTerminate(display)
             }
-            if (previousApi != EGL14.EGL_NONE) EGL14.eglBindAPI(previousApi)
         }
     }
 
