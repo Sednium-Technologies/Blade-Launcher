@@ -97,6 +97,7 @@ object Renderers {
     /**
      * 加入一些渲染器
      */
+    @Synchronized
     @JvmStatic
     fun addRenderers(vararg renderers: RendererInterface) {
         renderers.forEach { renderer ->
