@@ -408,7 +408,7 @@ private fun PortraitLaunchBar(
                     )
                     InstanceMetaChip(
                         label = "JAVA",
-                        value = selectedVersion.getJavaRuntime().ifBlank { "Auto" },
+                        value = selectedVersion.getJavaRuntime().ifBlank { "Inherited" },
                         modifier = Modifier.weight(0.9f)
                     )
                 }
@@ -657,7 +657,7 @@ private fun RightMenuContent(
                         )
                         InstanceMetaChip(
                             label = "JAVA",
-                            value = selectedVersion.getJavaRuntime().ifBlank { "Auto" },
+                            value = selectedVersion.getJavaRuntime().ifBlank { "Inherited" },
                             modifier = Modifier.weight(0.9f)
                         )
                     }
