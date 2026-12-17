@@ -43,8 +43,7 @@ object RendererFailureStore {
             "${minecraftVersion}|${rendererId}",
             "${System.currentTimeMillis()}|${reason.take(240)}"
         )
-        target.parentFile?.mkdirs()
-        target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
+        persist(target, properties)
     }
 
     @Synchronized
@@ -54,8 +53,11 @@ object RendererFailureStore {
         if (!target.isFile) return
         val properties = load(gameDir)
         properties.remove("${minecraftVersion}|${rendererId}")
-        if (properties.isEmpty()) target.delete()
-        else target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
+        if (properties.isEmpty()) {
+            runCatching { target.delete() }
+        } else {
+            persist(target, properties)
+        }
     }
 
     @Synchronized
@@ -71,8 +73,24 @@ object RendererFailureStore {
         properties.stringPropertyNames()
             .filter { it.startsWith(prefix) }
             .forEach { key -> properties.remove(key) }
-        if (properties.isEmpty()) target.delete()
-        else target.outputStream().use { properties.store(it, "Blade Launcher confirmed renderer load failures") }
+        if (properties.isEmpty()) {
+            runCatching { target.delete() }
+        } else {
+            persist(target, properties)
+        }
+    }
+
+    /**
+     * Failure history is diagnostic state and must never interrupt a game launch.
+     * Storage errors therefore leave the launcher usable and simply skip persistence.
+     */
+    private fun persist(target: File, properties: Properties) {
+        runCatching {
+            target.parentFile?.mkdirs()
+            target.outputStream().use {
+                properties.store(it, "Blade Launcher confirmed renderer load failures")
+            }
+        }
     }
 
     private fun load(gameDir: File): Properties = Properties().apply {
