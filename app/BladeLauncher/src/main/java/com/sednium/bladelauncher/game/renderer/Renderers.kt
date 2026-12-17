@@ -42,6 +42,7 @@ object Renderers {
     private var currentRenderer: RendererInterface? = null
     private var isInitialized: Boolean = false
 
+    @Synchronized
     fun init(
         reset: Boolean = false
     ) {
@@ -68,6 +69,7 @@ object Renderers {
     /**
      * 获取兼容当前设备的所有渲染器
      */
+    @Synchronized
     fun getCompatibleRenderers(context: Context): Pair<RenderersList, List<RendererInterface>> = compatibleRenderers ?: run {
         val deviceHasVulkan = checkVulkanSupport(context.packageManager)
         // Currently, only 32-bit x86 does not have the Zink binary
@@ -106,6 +108,7 @@ object Renderers {
      * 加入单个渲染器
      */
     @JvmStatic
+    @Synchronized
     fun addRenderer(renderer: RendererInterface): Boolean {
         return if (renderers.any { it.getUniqueIdentifier() == renderer.getUniqueIdentifier() }) {
             Logger.warning(TAG, "The unique identifier of this renderer (${renderer.getRendererName()} - ${renderer.getUniqueIdentifier()}) conflicts with an already loaded renderer. " +
@@ -126,6 +129,7 @@ object Renderers {
      * Built-in renderers are left untouched.
      */
     @JvmStatic
+    @Synchronized
     fun removeRenderers(uniqueIdentifiers: Collection<String>) {
         if (uniqueIdentifiers.isEmpty()) return
         val identifiers = uniqueIdentifiers.toSet()
@@ -142,6 +146,7 @@ object Renderers {
      * @param uniqueIdentifier 渲染器的唯一标识符，用于找到当前想要设置的渲染器
      * @param retryToFirstOnFailure 如果未找到匹配的渲染器，是否跳回渲染器列表的首个渲染器
      */
+    @Synchronized
     fun setCurrentRenderer(
         context: Context,
         uniqueIdentifier: String,
@@ -165,6 +170,7 @@ object Renderers {
     /**
      * 获取当前的渲染器
      */
+    @Synchronized
     fun getCurrentRenderer(): RendererInterface {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
         return currentRenderer ?: throw IllegalStateException("Current renderer not set")
@@ -173,5 +179,6 @@ object Renderers {
     /**
      * 当前是否设置了渲染器
      */
+    @Synchronized
     fun isCurrentRendererValid(): Boolean = isInitialized && currentRenderer != null
 }
