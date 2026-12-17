@@ -41,6 +41,7 @@ object DriverPluginManager: ApkPluginManager() {
     private lateinit var currentDriver: Driver
 
     @Synchronized
+    @Synchronized
     @JvmStatic
     @JvmOverloads
     fun setDriverById(driverId: String, context: Context? = null) {
@@ -110,6 +111,7 @@ object DriverPluginManager: ApkPluginManager() {
     /**
      * 通用 FCL 插件
      */
+    @Synchronized
     override fun parseApkPlugin(
         context: Context,
         info: ApplicationInfo,
