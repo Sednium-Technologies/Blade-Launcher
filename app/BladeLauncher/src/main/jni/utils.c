@@ -78,40 +78,73 @@ JNIEXPORT jint JNICALL Java_android_os_OpenJDKNativeRegister_nativeRegisterNativ
 	return (jint) result;
 }
 
-JNIEXPORT void JNICALL Java_com_sednium_bladelauncher_bridge_ZLBridge_setLdLibraryPath(JNIEnv *env, jclass clazz, jstring ldLibraryPath) {
-	// jclass exception_cls = (*env)->FindClass(env, "java/lang/UnsatisfiedLinkError");
-	
-	android_update_LD_LIBRARY_PATH_t android_update_LD_LIBRARY_PATH;
-	
-	void *libdl_handle = dlopen("libdl.so", RTLD_LAZY);
-	void *updateLdLibPath = dlsym(libdl_handle, "android_update_LD_LIBRARY_PATH");
-	if (updateLdLibPath == NULL) {
-		updateLdLibPath = dlsym(libdl_handle, "__loader_android_update_LD_LIBRARY_PATH");
-		if (updateLdLibPath == NULL) {
-			char *dl_error_c = dlerror();
-			LOG_TO_E("Error getting symbol android_update_LD_LIBRARY_PATH: %s", dl_error_c);
-			// (*env)->ThrowNew(env, exception_cls, dl_error_c);
-		}
-	}
-	
-	android_update_LD_LIBRARY_PATH = (android_update_LD_LIBRARY_PATH_t) updateLdLibPath;
-	const char* ldLibPathUtf = (*env)->GetStringUTFChars(env, ldLibraryPath, 0);
-	android_update_LD_LIBRARY_PATH(ldLibPathUtf);
-	(*env)->ReleaseStringUTFChars(env, ldLibraryPath, ldLibPathUtf);
+JNIEXPORT jboolean JNICALL Java_com_sednium_bladelauncher_bridge_ZLBridge_setLdLibraryPath(JNIEnv *env, jclass clazz, jstring ldLibraryPath) {
+    if (ldLibraryPath == NULL) {
+        LOG_TO_E("Cannot update LD_LIBRARY_PATH: received a null path");
+        return JNI_FALSE;
+    }
+
+    const char *pathUtf = (*env)->GetStringUTFChars(env, ldLibraryPath, NULL);
+    if (pathUtf == NULL) {
+        // Preserve any pending JNI exception (for example, OOM).
+        return JNI_FALSE;
+    }
+
+    void *libdl_handle = dlopen("libdl.so", RTLD_NOW | RTLD_LOCAL);
+    void *symbol = NULL;
+    if (libdl_handle != NULL) {
+        dlerror();
+        symbol = dlsym(libdl_handle, "android_update_LD_LIBRARY_PATH");
+        if (symbol == NULL) {
+            dlerror();
+            symbol = dlsym(libdl_handle, "__loader_android_update_LD_LIBRARY_PATH");
+        }
+    }
+
+    if (symbol == NULL) {
+        const char *error = dlerror();
+        LOG_TO_E("Unable to resolve android_update_LD_LIBRARY_PATH: %s",
+                 error != NULL ? error : "symbol unavailable");
+        if (libdl_handle != NULL) dlclose(libdl_handle);
+        (*env)->ReleaseStringUTFChars(env, ldLibraryPath, pathUtf);
+        return JNI_FALSE;
+    }
+
+    android_update_LD_LIBRARY_PATH_t updatePath =
+        (android_update_LD_LIBRARY_PATH_t) symbol;
+    updatePath((char *) pathUtf);
+
+    (*env)->ReleaseStringUTFChars(env, ldLibraryPath, pathUtf);
+    if (libdl_handle != NULL) dlclose(libdl_handle);
+    return JNI_TRUE;
 }
 
 JNIEXPORT jboolean JNICALL Java_com_sednium_bladelauncher_bridge_ZLBridge_dlopen(JNIEnv *env, jclass clazz, jstring name) {
-	const char *nameUtf = (*env)->GetStringUTFChars(env, name, 0);
-	void* handle = dlopen(nameUtf, RTLD_GLOBAL | RTLD_LAZY);
-	if (!handle) {
-		LOG_TO_E("DLOPEN: %s , failed ( %s )", nameUtf, dlerror());
-	} else {
-		LOG_TO_D("DLOPEN: %s , success", nameUtf);
-	}
-	(*env)->ReleaseStringUTFChars(env, name, nameUtf);
-	return handle != NULL;
-}
+    if (name == NULL) {
+        LOG_TO_E("DLOPEN failed: received a null library path");
+        return JNI_FALSE;
+    }
 
+    const char *nameUtf = (*env)->GetStringUTFChars(env, name, NULL);
+    if (nameUtf == NULL) {
+        return JNI_FALSE;
+    }
+
+    dlerror();
+    void *handle = dlopen(nameUtf, RTLD_GLOBAL | RTLD_LAZY);
+    if (handle == NULL) {
+        const char *error = dlerror();
+        LOG_TO_E("DLOPEN: %s, failed (%s)", nameUtf,
+                 error != NULL ? error : "unknown linker error");
+    } else {
+        LOG_TO_D("DLOPEN: %s, success", nameUtf);
+    }
+
+    (*env)->ReleaseStringUTFChars(env, name, nameUtf);
+    // Keep successful handles loaded: renderer and runtime symbols are shared
+    // by the JVM and native graphics stack for the lifetime of the process.
+    return handle != NULL ? JNI_TRUE : JNI_FALSE;
+}
 JNIEXPORT jint JNICALL Java_com_sednium_bladelauncher_bridge_ZLBridge_chdir(JNIEnv *env, jclass clazz, jstring nameStr) {
 	const char *name = (*env)->GetStringUTFChars(env, nameStr, NULL);
 	int retval = chdir(name);
