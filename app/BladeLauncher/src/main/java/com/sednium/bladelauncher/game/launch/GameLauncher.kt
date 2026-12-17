@@ -587,9 +587,9 @@ private fun setRendererEnv(envMap: MutableMap<String, String>) {
 }
 
 /**
- * Open the render library in accordance to the settings.
- * It will fallback if it fails to load the library.
- * @return The name of the loaded library
+ * Resolve the configured GL library for the selected renderer.
+ * Actual loading and search-path fallback are handled by loadNativeLibrary().
+ * @return An absolute plugin-library path or the renderer's platform library name.
  */
 private fun loadGraphicsLibrary(): String? {
     if (!Renderers.isCurrentRendererValid()) return null
