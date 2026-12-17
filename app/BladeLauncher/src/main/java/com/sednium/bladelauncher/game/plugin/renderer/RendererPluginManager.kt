@@ -37,18 +37,22 @@ object RendererPluginManager: ApkPluginManager() {
     /**
      * 获取当前渲染器插件加载的所有渲染器
      */
-    fun getRendererList(): List<RendererPlugin> = rendererPluginList
+    @Synchronized
+    fun getRendererList(): List<RendererPlugin> = rendererPluginList.toList()
 
     /**
      * 移除某些已加载的渲染器
      */
+    @Synchronized
     fun removeRenderer(rendererPlugins: Collection<RendererPlugin>) {
         rendererPluginList.removeAll(rendererPlugins)
+        apkRendererPluginList.removeAll(rendererPlugins.filterIsInstance<ApkRendererPlugin>())
     }
 
     /**
      * @return 是可用的
      */
+    @Synchronized
     fun isAvailable(): Boolean {
         return rendererPluginList.isNotEmpty()
     }
@@ -58,7 +62,7 @@ object RendererPluginManager: ApkPluginManager() {
      * 根据总渲染器管理者选择的渲染器的渲染器唯一标识符进行判断
      */
     val selectedRendererPlugin: RendererPlugin?
-        get() {
+        @Synchronized get() {
             val currentRenderer = runCatching {
                 Renderers.getCurrentRenderer().getUniqueIdentifier()
             }.getOrNull()
@@ -68,6 +72,7 @@ object RendererPluginManager: ApkPluginManager() {
     /**
      * 清除渲染器插件
      */
+    @Synchronized
     fun clearPlugin() {
         rendererPluginList.clear()
         apkRendererPluginList.clear()
@@ -77,6 +82,7 @@ object RendererPluginManager: ApkPluginManager() {
      * 当前渲染器插件是否带有配置项（软件式插件、白名单包名）
      */
     @JvmStatic
+    @Synchronized
     fun isConfigurablePlugin(rendererUniqueIdentifier: String): Boolean {
         val renderer = apkRendererPluginList.find { it.uniqueIdentifier == rendererUniqueIdentifier }
         return renderer?.packageName in setOf(
