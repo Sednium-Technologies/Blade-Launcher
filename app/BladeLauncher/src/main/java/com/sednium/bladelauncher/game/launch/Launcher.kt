@@ -449,7 +449,8 @@ abstract class Launcher(
             map["JAVA_HOME"] = getJavaHome()
             map["HOME"] = PathManager.DIR_FILES_EXTERNAL.absolutePath
             map["TMPDIR"] = PathManager.DIR_CACHE.absolutePath
-            map["LD_LIBRARY_PATH"] = getLibraryPath()
+            // Keep the environment fallback aligned with the linker namespace path, including Java runtime libraries.
+            map["LD_LIBRARY_PATH"] = getRuntimeLibraryPath()
             map["PATH"] = path.joinToString(":")
             map["AWTSTUB_WIDTH"] = screenSize.width.toString()
             map["AWTSTUB_HEIGHT"] = screenSize.height.toString()
