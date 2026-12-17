@@ -492,7 +492,7 @@ abstract class Launcher(
         }
 
         val explicitlyLoaded = linkedSetOf<String>()
-        explicitlyLoaded.add(jvmLibrary.canonicalPath)
+        explicitlyLoaded.add(runCatching { jvmLibrary.canonicalPath }.getOrDefault(jvmLibrary.absolutePath))
 
         fun loadOptional(file: File) {
             if (!file.isFile) return
