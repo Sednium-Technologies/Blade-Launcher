@@ -38,7 +38,7 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "ndk;25.2.9519653"
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "ndk;25.2.9519653"
           yes | sdkmanager --licenses >/dev/null || true
 
       - name: Set up Gradle
