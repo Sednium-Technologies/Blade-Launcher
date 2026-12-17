@@ -253,26 +253,26 @@ fun LaunchGameOperation(
                     return@LaunchedEffect
                 }
 
-                // Version metadata can be temporarily unavailable for imported or
-                // partially installed instances. Use the instance ID for failure
-                // history and compatibility checks instead of crashing preflight.
-                val mcVer = version.getVersionInfo()?.minecraftVersion
+                // Keep the actual Minecraft version separate from the instance folder
+                // name. Imported/custom instances may have no readable version metadata;
+                // an arbitrary folder name must never be compared against version bounds.
+                val mcVersion = version.getVersionInfo()?.minecraftVersion
                     ?.takeIf { it.isNotBlank() }
-                    ?: version.getVersionName()
+                val failureScopeVersion = mcVersion ?: "instance:${version.getVersionName()}"
                 val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
                 val installedMods = AllModReader(modsDir).readAllLocals()
                 val workload = RendererWorkload.fromMods(installedMods)
                 val failedRendererIds = RendererFailureStore.failedRendererIds(
                     version.getGameDir(),
-                    mcVer
+                    failureScopeVersion
                 )
 
-                // Resolve against this instance's actual game version and enabled render pipeline.
+                // Resolve against the known game version and enabled render pipeline.
                 try {
                     Renderers.setCurrentRenderer(
                         context = activity,
                         uniqueIdentifier = version.getRenderer(),
-                        minecraftVersion = mcVer,
+                        minecraftVersion = mcVersion,
                         workload = workload,
                         failedRendererIds = failedRendererIds
                     )
@@ -294,18 +294,23 @@ fun LaunchGameOperation(
                 val rendererMinVer = currentRenderer.getMinMCVersion()
                 val rendererMaxVer = currentRenderer.getMaxMCVersion()
 
-                val isRendererUnsupported =
-                    (rendererMinVer?.let { mcVer.isLowerTo(it) } ?: false) ||
-                            (rendererMaxVer?.let { mcVer.isBiggerTo(it) } ?: false)
+                val isRendererUnsupported = mcVersion != null && (
+                    (rendererMinVer?.let { mcVersion.isLowerTo(it) } ?: false) ||
+                        (rendererMaxVer?.let { mcVersion.isBiggerTo(it) } ?: false)
+                )
 
                 if (isRendererUnsupported) {
                     updateOperation(LaunchGameOperation.UnsupportedRenderer(currentRenderer, version, quickPlay))
                     return@LaunchedEffect
                 }
 
-                val unsupportedPlugins = NativePluginManager.getCheckedPlugins().filter { plugin ->
-                    (plugin.minMCVer?.let { mcVer.isLowerTo(it) } ?: false) ||
-                            (plugin.maxMCVer?.let { mcVer.isBiggerTo(it) } ?: false)
+                val unsupportedPlugins = if (mcVersion == null) {
+                    emptyList()
+                } else {
+                    NativePluginManager.getCheckedPlugins().filter { plugin ->
+                        (plugin.minMCVer?.let { mcVersion.isLowerTo(it) } ?: false) ||
+                            (plugin.maxMCVer?.let { mcVersion.isBiggerTo(it) } ?: false)
+                    }
                 }
                 if (unsupportedPlugins.isNotEmpty()) {
                     updateOperation(LaunchGameOperation.UnsupportedPlugins(unsupportedPlugins, version, quickPlay))
