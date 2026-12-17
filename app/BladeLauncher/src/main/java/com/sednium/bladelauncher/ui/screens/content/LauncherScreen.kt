@@ -603,6 +603,7 @@ private fun RightMenuContent(
                 bottom.linkTo(launchButton.top)
             },
         ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -636,7 +637,32 @@ private fun RightMenuContent(
                     }
                 }
             }
-
+                version?.takeIf { !isRefreshing && it.isValid() }?.let { selectedVersion ->
+                    val info = selectedVersion.getVersionInfo()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        InstanceMetaChip(
+                            label = "MC",
+                            value = info?.minecraftVersion ?: selectedVersion.getVersionName(),
+                            modifier = Modifier.weight(1.2f)
+                        )
+                        InstanceMetaChip(
+                            label = "LOADER",
+                            value = info?.loaderInfo?.let { "${it.loader.displayName} ${it.version}".trim() } ?: "Vanilla",
+                            modifier = Modifier.weight(1f)
+                        )
+                        InstanceMetaChip(
+                            label = "JAVA",
+                            value = selectedVersion.getJavaRuntime().ifBlank { "Auto" },
+                            modifier = Modifier.weight(0.9f)
+                        )
+                    }
+                }
+            }
             val menuAnchor = versionManagerRow
             val menuAnchorBounds = menuAnchor?.boundsInParent()
             val menuAnchorX = menuAnchorBounds?.left ?: 0f
