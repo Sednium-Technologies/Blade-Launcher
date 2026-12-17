@@ -63,7 +63,7 @@ public final class ZLBridge {
     @Keep public static native void setupExitMethod(Context context);
 
     //Launch
-    @Keep public static native void setLdLibraryPath(String ldLibraryPath);
+    @Keep public static native boolean setLdLibraryPath(String ldLibraryPath);
     @Keep public static native boolean dlopen(String libPath);
 
     //Render
