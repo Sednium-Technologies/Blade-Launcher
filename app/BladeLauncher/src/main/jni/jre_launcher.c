@@ -68,108 +68,150 @@ typedef jint JLI_Launch_func(int argc, char ** argv, /* main argc, argc */
 struct {
     sigset_t tracked_sigset;
     int pipe[2];
-} abort_waiter_data;
+} abort_waiter_data = { .pipe = { -1, -1 } };
+
+static pthread_t abort_waiter_tid;
+static bool abort_waiter_started = false;
+static struct sigaction original_abort_action;
+static bool original_abort_action_valid = false;
 
 _Noreturn extern void nominal_exit(int code, bool is_signal);
 
-_Noreturn static void* abort_waiter_thread(void* extraArg) {
+static void* abort_waiter_thread(void* extraArg) {
     pthread_sigmask(SIG_BLOCK, &abort_waiter_data.tracked_sigset, NULL);
-    int signal;
-    read(abort_waiter_data.pipe[0], &signal, sizeof(int));
-    nominal_exit(signal, true);
+    int signal_number = 0;
+    ssize_t bytes_read;
+    do {
+        bytes_read = read(abort_waiter_data.pipe[0], &signal_number, sizeof(signal_number));
+    } while (bytes_read < 0 && errno == EINTR);
+
+    if (bytes_read == sizeof(signal_number) && signal_number != 0) {
+        nominal_exit(signal_number, true);
+    }
+    return NULL;
 }
 
-_Noreturn static void abort_waiter_handler(int signal) {
-    write(abort_waiter_data.pipe[1], &signal, sizeof(int));
-    while(1) {}
+static void abort_waiter_handler(int signal_number) {
+    int saved_errno = errno;
+    if (abort_waiter_data.pipe[1] >= 0) {
+        (void) write(abort_waiter_data.pipe[1], &signal_number, sizeof(signal_number));
+    }
+    errno = saved_errno;
+
+    // The waiter thread performs the non-async-signal-safe exit work.
+    // Sleep here instead of burning a CPU core while that thread exits the process.
+    for (;;) pause();
 }
 
-static void abort_waiter_setup() {
-    const static int tracked_signals[] = {SIGABRT};
-    const static int ntracked = (sizeof(tracked_signals) / sizeof(tracked_signals[0]));
-    struct sigaction sigactions[ntracked];
-    memset(sigactions, 0, sizeof(sigactions));
+static bool abort_waiter_setup(void) {
+    const int tracked_signals[] = { SIGABRT };
+    const size_t ntracked = sizeof(tracked_signals) / sizeof(tracked_signals[0]);
+    struct sigaction action;
+    memset(&action, 0, sizeof(action));
     sigemptyset(&abort_waiter_data.tracked_sigset);
+    sigemptyset(&action.sa_mask);
+    action.sa_handler = abort_waiter_handler;
+    action.sa_flags = 0;
 
-    for (size_t i = 0; i < ntracked; i++)
-    {
+    for (size_t i = 0; i < ntracked; i++) {
         sigaddset(&abort_waiter_data.tracked_sigset, tracked_signals[i]);
-        sigemptyset(&sigactions[i].sa_mask);
-        sigactions[i].sa_handler = abort_waiter_handler;
-        sigactions[i].sa_flags = 0;
     }
 
-    if (pipe(abort_waiter_data.pipe) != 0)
-    {
-        printf("Failed to set up aborter pipe: %s\n", strerror(errno));
-        return;
+    if (pipe(abort_waiter_data.pipe) != 0) {
+        LOG_TO_E("Failed to set up abort waiter pipe: %s", strerror(errno));
+        return false;
     }
 
-    pthread_t waiter_thread; int result;
+    int result = pthread_create(&abort_waiter_tid, NULL, abort_waiter_thread, NULL);
+    if (result != 0) {
+        LOG_TO_E("Failed to start abort waiter thread: %s", strerror(result));
+        close(abort_waiter_data.pipe[0]);
+        close(abort_waiter_data.pipe[1]);
+        abort_waiter_data.pipe[0] = -1;
+        abort_waiter_data.pipe[1] = -1;
+        return false;
+    }
+    abort_waiter_started = true;
 
-    if ((result = pthread_create(&waiter_thread, NULL, abort_waiter_thread, NULL)) != 0)
-    {
-        printf("Failed to start up waiter thread: %s", strerror(result));
-        for(int i = 0; i < 2; i++) close(abort_waiter_data.pipe[i]);
-        return;
+    if (sigaction(SIGABRT, &action, NULL) != 0) {
+        LOG_TO_E("Failed to install SIGABRT handler: %s", strerror(errno));
+        int stop = 0;
+        (void) write(abort_waiter_data.pipe[1], &stop, sizeof(stop));
+        pthread_join(abort_waiter_tid, NULL);
+        abort_waiter_started = false;
+        close(abort_waiter_data.pipe[0]);
+        close(abort_waiter_data.pipe[1]);
+        abort_waiter_data.pipe[0] = -1;
+        abort_waiter_data.pipe[1] = -1;
+        return false;
     }
 
-    for (size_t i = 0; i < ntracked; i++)
-    {
-        if (sigaction(tracked_signals[i], &sigactions[i], NULL) != 0)
-        {
-            printf("Failed to set signal handler for signal %i: %s\\n", tracked_signals[i], strerror(errno));
-        }
-    }
+    return true;
 }
 
+static void abort_waiter_cleanup(void) {
+    if (original_abort_action_valid) {
+        sigaction(SIGABRT, &original_abort_action, NULL);
+        original_abort_action_valid = false;
+    }
+
+    if (abort_waiter_started) {
+        int stop = 0;
+        (void) write(abort_waiter_data.pipe[1], &stop, sizeof(stop));
+        pthread_join(abort_waiter_tid, NULL);
+        abort_waiter_started = false;
+    }
+
+    if (abort_waiter_data.pipe[0] >= 0) close(abort_waiter_data.pipe[0]);
+    if (abort_waiter_data.pipe[1] >= 0) close(abort_waiter_data.pipe[1]);
+    abort_waiter_data.pipe[0] = -1;
+    abort_waiter_data.pipe[1] = -1;
+}
 static jint launchJVM(int margc, char** margv) {
    void* libjli = dlopen("libjli.so", RTLD_LAZY | RTLD_GLOBAL);
-   struct sigaction clean_sa;
-   memset(&clean_sa, 0, sizeof (struct sigaction));
-
-   for (int sigid = SIGHUP; sigid < NSIG; sigid++)
-   {
-       if (sigid == SIGSEGV)
-           clean_sa.sa_handler = SIG_IGN;
-       else clean_sa.sa_handler = SIG_DFL;
-
-       sigaction(sigid, &clean_sa, NULL);
-   }
-
-   abort_waiter_setup();
-   // Boardwalk: silence
-   // LOGD("JLI lib = %x", (int)libjli);
-   if (NULL == libjli)
-   {
+   if (NULL == libjli) {
        LOG_TO_E("JLI lib = NULL: %s", dlerror());
        return -1;
    }
-   LOG_TO_D("Found JLI lib");
 
    dlerror();
    JLI_Launch_func *pJLI_Launch = (JLI_Launch_func *)dlsym(libjli, "JLI_Launch");
    const char *jli_symbol_error = dlerror();
-
-   if (NULL == pJLI_Launch || jli_symbol_error != NULL)
-   {
+   if (NULL == pJLI_Launch || jli_symbol_error != NULL) {
        LOG_TO_E("Unable to resolve JLI_Launch from libjli.so: %s",
                 jli_symbol_error != NULL ? jli_symbol_error : "symbol unavailable");
        return -1;
    }
 
-   LOG_TO_D("Calling JLI_Launch");
+   // Save the process's pre-launch SIGABRT action before resetting inherited handlers.
+   original_abort_action_valid =
+       sigaction(SIGABRT, NULL, &original_abort_action) == 0;
 
-   return pJLI_Launch(margc, margv,
-                   0, NULL, // sizeof(const_jargs) / sizeof(char *), const_jargs,
-                   0, NULL, // sizeof(const_appclasspath) / sizeof(char *), const_appclasspath,
+   struct sigaction clean_sa;
+   memset(&clean_sa, 0, sizeof(clean_sa));
+   sigemptyset(&clean_sa.sa_mask);
+   for (int sigid = SIGHUP; sigid < NSIG; sigid++) {
+       clean_sa.sa_handler = (sigid == SIGSEGV) ? SIG_IGN : SIG_DFL;
+       sigaction(sigid, &clean_sa, NULL);
+   }
+
+   if (!abort_waiter_setup()) {
+       LOG_TO_E("SIGABRT relay unavailable; continuing with the default signal action");
+   }
+
+   LOG_TO_D("Calling JLI_Launch");
+   jint result = pJLI_Launch(margc, margv,
+                   0, NULL,
+                   0, NULL,
                    FULL_VERSION,
                    DOT_VERSION,
-                   *margv, // (const_progname != NULL) ? const_progname : *margv,
-                   *margv, // (const_launcher != NULL) ? const_launcher : *margv,
+                   *margv,
+                   *margv,
                    (const_jargs != NULL) ? JNI_TRUE : JNI_FALSE,
                    const_cpwildcard, const_javaw, const_ergo_class);
 
+   abort_waiter_cleanup();
+   return result;
 }
 
 JNIEXPORT jint JNICALL Java_com_oracle_dalvik_VMLauncher_launchJVM(JNIEnv *env, jclass clazz, jobjectArray argsArray) {
