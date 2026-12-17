@@ -41,7 +41,6 @@ object DriverPluginManager: ApkPluginManager() {
     private lateinit var currentDriver: Driver
 
     @Synchronized
-    @Synchronized
     @JvmStatic
     @JvmOverloads
     fun setDriverById(driverId: String, context: Context? = null) {
