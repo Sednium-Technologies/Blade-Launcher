@@ -480,6 +480,19 @@ abstract class Launcher(
             ?: File(javaLibDir, "libjli.so")
         val jvmLibrary = File(javaLibDir + getJvmLibDir(), "libjvm.so")
 
+        // jre_launcher.c opens libjli.so by its soname and resolves JLI_Launch.
+        // Preload it explicitly and fail here rather than returning a vague JVM exit code.
+        if (!jliCandidate.isFile) {
+            throw IOException(
+                "Selected Java runtime ${runtime.name} is missing its required JLI library: ${jliCandidate.absolutePath}"
+            )
+        }
+        if (!ZLBridge.dlopen(jliCandidate.absolutePath)) {
+            throw IOException(
+                "Failed to load the required JLI library for runtime ${runtime.name}: ${jliCandidate.absolutePath}. Check the native linker error above."
+            )
+        }
+
         if (!jvmLibrary.isFile) {
             throw IOException(
                 "Selected Java runtime ${runtime.name} is missing its required JVM library: ${jvmLibrary.absolutePath}"
@@ -492,6 +505,7 @@ abstract class Launcher(
         }
 
         val explicitlyLoaded = linkedSetOf<String>()
+        explicitlyLoaded.add(runCatching { jliCandidate.canonicalPath }.getOrDefault(jliCandidate.absolutePath))
         explicitlyLoaded.add(runCatching { jvmLibrary.canonicalPath }.getOrDefault(jvmLibrary.absolutePath))
 
         fun loadOptional(file: File) {
@@ -503,7 +517,6 @@ abstract class Launcher(
             }
         }
 
-        loadOptional(jliCandidate)
         listOf(
             "libfreetype.so",
             "libverify.so",
