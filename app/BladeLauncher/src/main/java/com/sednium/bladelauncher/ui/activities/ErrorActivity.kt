@@ -24,11 +24,25 @@ import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
+import com.sednium.bladelauncher.setting.AllSettings
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.sednium.bladelauncher.R
 import com.sednium.bladelauncher.context.COPY_LABEL_LINK
@@ -57,6 +71,7 @@ private const val BUNDLE_JVM_CRASH = "BUNDLE_JVM_CRASH"
 private const val BUNDLE_JVM_CODE = "BUNDLE_JVM_CODE"
 private const val BUNDLE_JVM_IS_SIGNAL = "BUNDLE_JVM_IS_SIGNAL"
 private const val BUNDLE_JVM_LOG_PATH = "BUNDLE_JVM_LOG_PATH"
+private const val BUNDLE_SHOW_GRAPHICS_RECOVERY = "BUNDLE_SHOW_GRAPHICS_RECOVERY"
 private const val BUNDLE_CAN_RESTART = "BUNDLE_CAN_RESTART"
 private const val EXIT_JVM = "EXIT_JVM"
 private const val EXIT_LAUNCHER = "EXIT_LAUNCHER"
@@ -65,7 +80,8 @@ fun showExitMessage(
     context: Context,
     code: Int,
     isSignal: Boolean,
-    logPath: String
+    logPath: String,
+    showGraphicsRecoveryHint: Boolean = false
 ) {
     val intent = Intent(context, ErrorActivity::class.java).apply {
         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -74,6 +90,7 @@ fun showExitMessage(
         putExtra(BUNDLE_JVM_CODE, code)
         putExtra(BUNDLE_JVM_IS_SIGNAL, isSignal)
         putExtra(BUNDLE_JVM_LOG_PATH, logPath)
+        putExtra(BUNDLE_SHOW_GRAPHICS_RECOVERY, showGraphicsRecoveryHint)
         putExtra(BUNDLE_JVM_CRASH, JvmCrash(code, isSignal, logPath))
     }
     context.startActivity(intent)
@@ -138,6 +155,7 @@ class ErrorActivity : BaseAppCompatActivity(refreshData = false) {
 
         val logFile = errorMessage.logFile
         val canRestart: Boolean = extras.getBoolean(BUNDLE_CAN_RESTART, true)
+        val showGraphicsRecoveryHint: Boolean = extras.getBoolean(BUNDLE_SHOW_GRAPHICS_RECOVERY, false)
         val logExists = logFile.exists() && logFile.isFile
 
         setContent {
@@ -180,6 +198,50 @@ class ErrorActivity : BaseAppCompatActivity(refreshData = false) {
                             this@ErrorActivity.requestedOrientation = it
                         },
                     ) {
+                        if (showGraphicsRecoveryHint) {
+                            Surface(
+                                modifier = Modifier.padding(bottom = 12.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFEA580C).copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, Color(0xFFEA580C).copy(alpha = 0.35f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.crash_graphics_recovery_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color(0xFFEA580C),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.crash_graphics_recovery_body),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Button(
+                                        onClick = {
+                                            AllSettings.renderer.save(NGGL4ESRenderer.getUniqueIdentifier())
+                                            Toast.makeText(
+                                                this@ErrorActivity,
+                                                R.string.crash_graphics_recovery_applied,
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            ProcessPhoenix.triggerRebirth(this@ErrorActivity)
+                                        },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFFEA580C)
+                                        )
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.crash_graphics_recovery_action),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         Text(
                             text = errorMessage.message,
                             style = MaterialTheme.typography.bodyMedium

@@ -18,17 +18,23 @@
 
 package com.sednium.bladelauncher.ui.screens.content.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,9 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.sednium.bladelauncher.R
@@ -48,6 +57,9 @@ import com.sednium.bladelauncher.game.plugin.driver.Driver
 import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
+import com.sednium.bladelauncher.game.renderer.renderers.AutoRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.game.version.installed.GraphicsApi
 import com.sednium.bladelauncher.path.URL_CLOUD_DRIVE_DRIVER_PLUGINS
 import com.sednium.bladelauncher.path.URL_CLOUD_RENDERER_PLUGINS
@@ -67,6 +79,7 @@ import com.sednium.bladelauncher.ui.screens.content.settings.layouts.IntSliderSe
 import com.sednium.bladelauncher.ui.screens.content.settings.layouts.ListSettingsCard
 import com.sednium.bladelauncher.ui.screens.content.settings.layouts.SettingsCardColumn
 import com.sednium.bladelauncher.ui.screens.content.settings.layouts.SwitchSettingsCard
+import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
 import com.sednium.bladelauncher.utils.device.checkVulkanSupport
 import com.sednium.bladelauncher.utils.isAdrenoGPU
 import com.sednium.bladelauncher.viewmodel.EventViewModel
@@ -84,6 +97,9 @@ fun RendererSettingsScreen(
         Triple(NormalNavKey.Settings.Renderer, settingsScreenKey, false)
     ) { isVisible ->
         val context = LocalContext.current
+        val hasVulkan = remember(context) { checkVulkanSupport(context.packageManager) }
+        val is64BitAdreno = remember { DeviceHardwareProfiler.is64BitAdreno() }
+        val canUseZink = is64BitAdreno && hasVulkan
 
         AnimatedColumn(
             modifier = Modifier
@@ -92,6 +108,20 @@ fun RendererSettingsScreen(
                 .padding(all = 12.dp),
             isVisible = isVisible
         ) { scope ->
+            AnimatedItem(scope) { yOffset ->
+                GraphicsQuickFixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
+                    currentRendererId = AllSettings.renderer.state,
+                    autoSummary = remember(context) { AutoRenderer.getResolvedSummary(context) },
+                    zinkSupported = canUseZink,
+                    onSelectPreset = { targetId ->
+                        AllSettings.renderer.save(targetId)
+                    }
+                )
+            }
+
             AnimatedItem(scope) { yOffset ->
                 SettingsCardColumn(
                     modifier = Modifier
@@ -216,7 +246,7 @@ fun RendererSettingsScreen(
                         summary = stringResource(R.string.settings_renderer_sustained_performance_summary)
                     )
 
-                    if (checkVulkanSupport(LocalContext.current.packageManager)) {
+                    if (canUseZink) {
                         var adrenoGPUAlert by remember { mutableStateOf(false) }
 
                         SwitchSettingsCard(
@@ -244,14 +274,45 @@ fun RendererSettingsScreen(
                                 }
                             )
                         }
+
+                        SwitchSettingsCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            position = CardPosition.Middle,
+                            unit = AllSettings.vsyncInZink,
+                            title = stringResource(R.string.settings_renderer_vsync_in_zink_title),
+                            summary = stringResource(R.string.settings_renderer_vsync_in_zink_summary)
+                        )
+                    } else {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        ) {
+                            Text(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                text = stringResource(R.string.settings_renderer_zink_unsupported_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
-                        unit = AllSettings.vsyncInZink,
-                        title = stringResource(R.string.settings_renderer_vsync_in_zink_title),
-                        summary = stringResource(R.string.settings_renderer_vsync_in_zink_summary)
+                        unit = AllSettings.autoVulkanChecker,
+                        title = stringResource(R.string.settings_renderer_auto_vulkan_checker_title),
+                        summary = stringResource(R.string.settings_renderer_auto_vulkan_checker_summary)
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = AllSettings.sdlAutoShowIme,
+                        title = stringResource(R.string.settings_renderer_sdl_auto_ime_title),
+                        summary = stringResource(R.string.settings_renderer_sdl_auto_ime_summary)
                     )
 
                     SwitchSettingsCard(
@@ -284,15 +345,118 @@ fun RendererSettingsScreen(
 }
 
 @Composable
+private fun GraphicsQuickFixCard(
+    modifier: Modifier = Modifier,
+    currentRendererId: String,
+    autoSummary: String,
+    zinkSupported: Boolean,
+    onSelectPreset: (String) -> Unit
+) {
+    val accent = Color(0xFFEA580C)
+    val autoId = AutoRenderer.getUniqueIdentifier()
+    val compatId = NGGL4ESRenderer.getUniqueIdentifier()
+    val vulkanId = VulkanZinkRenderer.getUniqueIdentifier()
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.25f))
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_renderer_quick_fix_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(R.string.settings_renderer_quick_fix_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+
+            val presets = listOf(
+                Triple(autoId, stringResource(R.string.settings_renderer_preset_auto_title), autoSummary),
+                Triple(compatId, stringResource(R.string.settings_renderer_preset_compat_title), stringResource(R.string.settings_renderer_preset_compat_summary)),
+                Triple(vulkanId, stringResource(R.string.settings_renderer_preset_vulkan_title), stringResource(R.string.settings_renderer_preset_vulkan_summary))
+            )
+
+            presets.forEach { (id, title, desc) ->
+                val selected = currentRendererId == id
+                val enabled = id != vulkanId || zinkSupported
+                Surface(
+                    onClick = { if (enabled) onSelectPreset(id) },
+                    enabled = enabled,
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) accent.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    border = BorderStroke(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = if (selected) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(if (enabled) 1f else 0.5f)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = desc,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun RendererSummaryLayout(renderer: RendererInterface) {
+    val context = LocalContext.current
     FlowRow(
-        modifier = Modifier.alpha(0.7f),
+        modifier = Modifier.alpha(0.85f),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         with(renderer) {
-            getRendererSummary()?.let { summary ->
-                Text(text = summary, style = MaterialTheme.typography.labelSmall)
+            if (this is AutoRenderer) {
+                val resolvedSummary = remember(context) { AutoRenderer.getResolvedSummary(context) }
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFFEA580C).copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        text = resolvedSummary,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFEA580C),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            } else {
+                getRendererSummary()?.let { summary ->
+                    Text(text = summary, style = MaterialTheme.typography.labelSmall)
+                }
             }
 
             val minVer = getMinMCVersion()

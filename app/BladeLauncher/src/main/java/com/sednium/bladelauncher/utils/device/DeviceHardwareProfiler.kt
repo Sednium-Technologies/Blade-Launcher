@@ -181,6 +181,24 @@ object DeviceHardwareProfiler {
         return cachedGpuFamily ?: GpuFamily.UNKNOWN
     }
 
+    fun getGpuDisplayLabel(): String {
+        val gpu = getGpuFamily()
+        val raw = cachedRendererString?.trim().orEmpty()
+        return when (gpu) {
+            GpuFamily.QUALCOMM_ADRENO -> if (raw.isNotEmpty()) raw else "Adreno"
+            GpuFamily.ARM_MALI -> if (raw.isNotEmpty()) raw else "Mali"
+            // Experimental / pending hardware verification on physical PowerVR devices.
+            GpuFamily.POWERVR -> if (raw.isNotEmpty()) "$raw (Experimental)" else "PowerVR (Experimental)"
+            GpuFamily.INTEL_MESA -> if (raw.isNotEmpty()) raw else "Intel / Mesa"
+            GpuFamily.UNKNOWN -> if (raw.isNotEmpty()) raw else "Unknown GPU"
+        }
+    }
+
+    fun is64BitAdreno(): Boolean {
+        val is32Bit = Architecture.is32BitsDevice || Architecture.getRunningAppArch() == Architecture.ARCH_ARM
+        return getGpuFamily() == GpuFamily.QUALCOMM_ADRENO && !is32Bit
+    }
+
     fun resolveRenderer(context: Context, requested: String): RendererInterface {
         val compatible = Renderers.getCompatibleRenderers(context).second
         if (requested.isNotEmpty() && requested != "auto") {
@@ -191,11 +209,14 @@ object DeviceHardwareProfiler {
         val candidates = compatible.filter { it.getUniqueIdentifier() != "auto" }.ifEmpty { compatible }
         val hasVulkan = checkVulkanSupport(context.packageManager)
         val gpu = getGpuFamily()
+        val is32Bit = Architecture.is32BitsDevice || Architecture.getRunningAppArch() == Architecture.ARCH_ARM
 
         return when {
-            gpu == GpuFamily.QUALCOMM_ADRENO && hasVulkan -> {
+            // Vulkan Zink requires 64-bit Turnip driver on Adreno. On 32-bit ARM, Zink on system driver causes a black screen.
+            gpu == GpuFamily.QUALCOMM_ADRENO && hasVulkan && !is32Bit -> {
                 candidates.find { it is VulkanZinkRenderer } ?: NGGL4ESRenderer
             }
+            // PowerVR: Experimental / pending hardware verification on real Rogue/IMG hardware.
             gpu == GpuFamily.POWERVR -> NGGL4ESRenderer
             gpu == GpuFamily.ARM_MALI -> NGGL4ESRenderer
             gpu == GpuFamily.INTEL_MESA -> NGGL4ESRenderer
@@ -223,13 +244,15 @@ object DeviceHardwareProfiler {
             }
         }
 
+        val isAdreno = (getGpuFamily() == GpuFamily.QUALCOMM_ADRENO)
+        val is32Bit = Architecture.is32BitsDevice || Architecture.getRunningAppArch() == Architecture.ARCH_ARM
+
         if (candidates.isEmpty()) {
-            val isAdreno = (getGpuFamily() == GpuFamily.QUALCOMM_ADRENO)
             return Driver(
-                id = if (isAdreno) "default turnip" else "default",
+                id = if (isAdreno && !is32Bit) "default turnip" else "default",
                 appName = "",
                 appVersion = "",
-                name = if (isAdreno) "Turnip" else "Default",
+                name = if (isAdreno && !is32Bit) "Turnip" else "Default",
                 path = "",
                 isLauncher = true
             )
@@ -238,7 +261,11 @@ object DeviceHardwareProfiler {
         val gpu = getGpuFamily()
         return when (gpu) {
             GpuFamily.QUALCOMM_ADRENO -> {
-                candidates.find { it.name.contains("Turnip", ignoreCase = true) } ?: candidates.first()
+                if (!is32Bit) {
+                    candidates.find { it.name.contains("Turnip", ignoreCase = true) } ?: candidates.first()
+                } else {
+                    candidates.find { !it.name.contains("Turnip", ignoreCase = true) } ?: candidates.first()
+                }
             }
             GpuFamily.ARM_MALI, GpuFamily.POWERVR, GpuFamily.INTEL_MESA -> {
                 candidates.find { !it.name.contains("Turnip", ignoreCase = true) } ?: candidates.first()

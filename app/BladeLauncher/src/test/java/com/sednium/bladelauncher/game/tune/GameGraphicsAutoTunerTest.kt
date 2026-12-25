@@ -37,7 +37,8 @@ class GameGraphicsAutoTunerTest {
             """
             ao:false
             cutoutLeaves:false
-            mipmapLevels:0
+            mipmapLevels:4
+            fullscreen:true
             graphicsPreset:"custom"
             renderClouds:"false"
             """.trimIndent()
@@ -53,8 +54,11 @@ class GameGraphicsAutoTunerTest {
         assertTrue("cutoutLeaves should be true", content.contains("cutoutLeaves:true"))
         assertFalse("cutoutLeaves:false should be replaced", content.contains("cutoutLeaves:false"))
 
-        assertTrue("mipmapLevels should be 4", content.contains("mipmapLevels:4"))
-        assertFalse("mipmapLevels:0 should be replaced", content.contains("mipmapLevels:0"))
+        assertTrue("mipmapLevels should be 0 to avoid black screen", content.contains("mipmapLevels:0"))
+        assertFalse("mipmapLevels:4 should be replaced", content.contains("mipmapLevels:4"))
+
+        assertTrue("fullscreen should be false", content.contains("fullscreen:false"))
+        assertFalse("fullscreen:true should be replaced", content.contains("fullscreen:true"))
 
         assertTrue("graphicsPreset should be fancy", content.contains("graphicsPreset:\"fancy\""))
         assertFalse("graphicsPreset:\"custom\" should be replaced", content.contains("graphicsPreset:\"custom\""))

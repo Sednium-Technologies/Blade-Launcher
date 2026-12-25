@@ -40,8 +40,15 @@ object GameGraphicsAutoTuner {
                     content = content.replace("cutoutLeaves:false", "cutoutLeaves:true")
                     modified = true
                 }
-                if (content.contains("mipmapLevels:0")) {
-                    content = content.replace("mipmapLevels:0", "mipmapLevels:4")
+                // Critical stability fix for mobile GPUs / GL4ES:
+                // Mipmaps > 0 cause texture atlas generation failures and black screens after the Mojang splash on mobile GPUs.
+                // Ensure mipmaps are disabled (0) and fullscreen is false to guarantee stable rendering.
+                if (content.contains("mipmapLevels:4") || content.contains("mipmapLevels:3") || content.contains("mipmapLevels:2") || content.contains("mipmapLevels:1")) {
+                    content = content.replace(Regex("mipmapLevels:[1-4]"), "mipmapLevels:0")
+                    modified = true
+                }
+                if (content.contains("fullscreen:true")) {
+                    content = content.replace("fullscreen:true", "fullscreen:false")
                     modified = true
                 }
                 if (content.contains("graphicsPreset:\"custom\"") || content.contains("graphicsPreset:\"fast\"")) {
@@ -80,11 +87,11 @@ object GameGraphicsAutoTuner {
                     Logger.info(TAG, "Auto-tuned options.txt for optimal block and sky graphics")
                 }
             } else {
-                // Fresh install: initialize options.txt with optimal chunk distance
+                // Fresh install: initialize options.txt with optimal chunk distance and safe mobile settings
                 val optimalChunk = DeviceHardwareProfiler.getOptimalChunkDistance()
                 optionsFile.parentFile?.mkdirs()
-                optionsFile.writeText("renderDistance:$optimalChunk\n")
-                Logger.info(TAG, "Created options.txt with initial optimal renderDistance")
+                optionsFile.writeText("renderDistance:$optimalChunk\nmipmapLevels:0\nfullscreen:false\n")
+                Logger.info(TAG, "Created options.txt with initial optimal renderDistance and safe mobile settings")
             }
 
             val skyboxifyFile = File(gameDir, "config/skyboxify.json")

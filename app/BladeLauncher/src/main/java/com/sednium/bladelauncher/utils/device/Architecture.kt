@@ -36,7 +36,14 @@ object Architecture {
     fun getAddressSpaceLimit() = if (is64BitsDevice) ADDRESS_SPACE_LIMIT_64_BIT else ADDRESS_SPACE_LIMIT_32_BIT
 
     val is64BitsDevice: Boolean
-        get() = runCatching { Build.SUPPORTED_64_BIT_ABIS?.isNotEmpty() == true }.getOrElse {
+        get() = runCatching {
+            val supported64 = Build.SUPPORTED_64_BIT_ABIS
+            if (supported64 != null) {
+                supported64.isNotEmpty()
+            } else {
+                System.getProperty("os.arch")?.contains("64") == true
+            }
+        }.getOrElse {
             System.getProperty("os.arch")?.contains("64") == true
         }
 

@@ -366,6 +366,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         }
         startForegroundService(gameServiceIntent)
 
+        val sessionLaunchTimeMs = System.currentTimeMillis()
         vmViewModel.initSession(
             activity = this,
             bundle = bundle,
@@ -375,10 +376,18 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
             exitListener = { exitCode: Int, isSignal: Boolean ->
                 stopAllService()
                 if (exitCode != 0) {
+                    val elapsedMs = System.currentTimeMillis() - sessionLaunchTimeMs
+                    val exitedQuickly = elapsedMs in 0..30_000L
                     val logPath = withLauncher {
                         getLogFile().absolutePath
                     }
-                    showExitMessage(this@VMActivity, exitCode, isSignal, logPath)
+                    showExitMessage(
+                        context = this@VMActivity,
+                        code = exitCode,
+                        isSignal = isSignal,
+                        logPath = logPath,
+                        showGraphicsRecoveryHint = exitedQuickly
+                    )
                 } else {
                     //重启启动器
                     ProcessPhoenix.triggerRebirth(this@VMActivity)

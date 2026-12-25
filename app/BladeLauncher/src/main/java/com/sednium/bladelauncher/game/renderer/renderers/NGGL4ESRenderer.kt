@@ -36,8 +36,6 @@ object NGGL4ESRenderer : RendererInterface {
             put("LIBGL_ES", "3")
             put("LIBGL_NORMALIZE", "1")
             put("LIBGL_NOERROR", "1")
-            put("LIBGL_NOINTOVLHACK", "1")
-            put("LIBGL_MIPMAP", "3")
             put("BLADE_USE_FLAT_CLOUDS", "1")
         }
     }

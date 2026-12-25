@@ -66,11 +66,30 @@ abstract class UnpackSingleTask(
         } else {
             runCatching {
                 val fis = FileInputStream(versionFile)
-                val release1 = input.readString()
-                val release2 = fis.readString()
+                val release1 = input.readString().trim()
+                val release2 = fis.readString().trim()
                 if (release1 != release2) {
                     requestEmptyParentDir(versionFile)
                     InstallableItem.State.PENDING
+                } else if (fileDirName == "launcher") {
+                    val patcherFile = File(rootDir, "$fileDirName/MioLibPatcher.jar")
+                    val assetSize = runCatching {
+                        am.open("$assetsDirName/MioLibPatcher.jar").use { stream ->
+                            val buf = ByteArray(8192)
+                            var total = 0L
+                            var n: Int
+                            while (stream.read(buf).also { n = it } != -1) total += n
+                            total
+                        }
+                    }.getOrDefault(-1L)
+                    if (!patcherFile.exists() || (assetSize > 0L && patcherFile.length() != assetSize)) {
+                        Logger.warning(TAG, "$fileDirName: MioLibPatcher.jar size mismatch (disk=${patcherFile.length()}, asset=$assetSize), requesting unpack...")
+                        requestEmptyParentDir(versionFile)
+                        InstallableItem.State.PENDING
+                    } else {
+                        Logger.info(TAG, "$fileDirName: Pack is up-to-date with the launcher, continuing...")
+                        InstallableItem.State.FINISHED
+                    }
                 } else if (fileDirName.startsWith("lwjgl")) {
                     val archName = Architecture.archAsStringAndroid(Architecture.getDeviceArchitecture())
                     val expectedLwjgl = File(rootDir, "$fileDirName/natives/$archName/liblwjgl.so")
