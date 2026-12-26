@@ -206,6 +206,40 @@ class GameGraphicsAutoTunerTest {
     }
 
     @Test
+    fun testMaliDisablesImprovedTransparencyToAvoidOitShaderError() {
+        val optionsFile = File(gameDir, "options.txt")
+        optionsFile.writeText(
+            """
+            renderDistance:8
+            improvedTransparency:true
+            mipmapLevels:4
+            """.trimIndent()
+        )
+
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.ARM_MALI)
+        GameGraphicsAutoTuner.tuneSettings(gameDir)
+
+        val content = optionsFile.readText()
+        assertTrue("Manual renderDistance:8 must be preserved", content.contains("renderDistance:8"))
+        assertTrue("improvedTransparency should be false on Mali", content.contains("improvedTransparency:false"))
+        assertFalse("improvedTransparency:true should be replaced on Mali", content.contains("improvedTransparency:true"))
+        assertTrue("mipmapLevels should be 0 on Mali", content.contains("mipmapLevels:0"))
+    }
+
+    @Test
+    fun testMaliFreshInstallWritesImprovedTransparencyFalse() {
+        val optionsFile = File(gameDir, "options.txt")
+        assertFalse(optionsFile.exists())
+
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.ARM_MALI)
+        GameGraphicsAutoTuner.tuneSettings(gameDir)
+
+        val content = optionsFile.readText()
+        assertTrue(content.contains("renderDistance:6"))
+        assertTrue(content.contains("improvedTransparency:false"))
+    }
+
+    @Test
     fun testNonExistentConfigDirDoesNotCrash() {
         val nonExistentDir = File(gameDir, "does_not_exist")
         // Should not throw any exception

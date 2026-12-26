@@ -178,7 +178,7 @@ class GameLauncher(
             envMap[loaderKey] = "1"
         }
         if (Renderers.isCurrentRendererValid()) {
-            setRendererEnv(envMap)
+            setRendererEnv(envMap, activity)
         }
         envMap["ZALITH_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
         return envMap
@@ -385,7 +385,7 @@ private fun checkAndUsedJSPH(envMap: MutableMap<String, String>, runtime: Runtim
     }
 }
 
-private fun setRendererEnv(envMap: MutableMap<String, String>) {
+private fun setRendererEnv(envMap: MutableMap<String, String>, context: android.content.Context) {
     val renderer = Renderers.getCurrentRenderer()
     val rendererId = renderer.getRendererId()
 
@@ -406,6 +406,12 @@ private fun setRendererEnv(envMap: MutableMap<String, String>) {
     }
 
     envMap["POJAV_RENDERER"] = rendererId
+
+    if (rendererId == "opengles3_mobileglues") {
+        val mgDir = com.sednium.bladelauncher.game.renderer.renderers.MobileGluesConfig.writeConfig(context)
+        envMap["MG_DIR_PATH"] = mgDir.absolutePath
+        Logger.info(TAG, "Configured MobileGlues MG_DIR_PATH=${mgDir.absolutePath}")
+    }
 
     if (RendererPluginManager.selectedRendererPlugin != null) return
 

@@ -280,6 +280,14 @@ fun AboutInfoScreen(
                         )
                         LinkIconItem(
                             icon = painterResource(R.drawable.ic_github),
+                            title = "MobileGlues (MobileGL-Dev)",
+                            text = "OpenGL 3.2+ to GLES 3 translation library (v2.0.1.1). Licensed under LGPL-2.1.",
+                            openLicense = { openLink("https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html") },
+                            openLink = { openLink("https://github.com/MobileGL-Dev/MobileGlues") },
+                            useImage = false
+                        )
+                        LinkIconItem(
+                            icon = painterResource(R.drawable.ic_github),
                             title = stringResource(R.string.about_acknowledgements_github_community),
                             text = stringResource(R.string.about_acknowledgements_github_community_text),
                             openLink = { openLink(URL_COMMUNITY) },

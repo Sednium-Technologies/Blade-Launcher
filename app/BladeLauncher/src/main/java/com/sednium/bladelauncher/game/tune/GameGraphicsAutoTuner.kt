@@ -18,6 +18,8 @@
 
 package com.sednium.bladelauncher.game.tune
 
+import com.sednium.bladelauncher.game.renderer.Renderers
+import com.sednium.bladelauncher.game.renderer.renderers.MobileGluesRenderer
 import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
 import com.sednium.bladelauncher.utils.device.GpuFamily
 import com.sednium.bladelauncher.utils.logging.Logger
@@ -29,7 +31,13 @@ object GameGraphicsAutoTuner {
     fun tuneSettings(gameDir: File) {
         runCatching {
             val optionsFile = File(gameDir, "options.txt")
-            val isPowerVr = DeviceHardwareProfiler.getGpuFamily() == GpuFamily.POWERVR
+            val gpuFamily = DeviceHardwareProfiler.getGpuFamily()
+            val isPowerVr = gpuFamily == GpuFamily.POWERVR
+            val isMali = gpuFamily == GpuFamily.ARM_MALI
+            val isMobileGlues = Renderers.isCurrentRendererValid() &&
+                Renderers.getCurrentRenderer() is MobileGluesRenderer
+            // 26.3 OIT shaders fail on Mali/PowerVR GLES compilers (e.g. S0015 indexed output arrays).
+            val disableImprovedTransparency = isPowerVr || isMali || isMobileGlues
             if (optionsFile.exists()) {
                 var content = optionsFile.readText()
                 var modified = false
@@ -53,7 +61,7 @@ object GameGraphicsAutoTuner {
                     content = content.replace("fullscreen:true", "fullscreen:false")
                     modified = true
                 }
-                if (isPowerVr) {
+                if (disableImprovedTransparency) {
                     if (content.contains("improvedTransparency:true")) {
                         content = content.replace("improvedTransparency:true", "improvedTransparency:false")
                         modified = true
@@ -61,6 +69,8 @@ object GameGraphicsAutoTuner {
                         content = appendOption(content, "improvedTransparency:false")
                         modified = true
                     }
+                }
+                if (isPowerVr) {
                     if (Regex("graphicsMode:[12]").containsMatchIn(content)) {
                         content = content.replace(Regex("graphicsMode:[12]"), "graphicsMode:0")
                         modified = true
@@ -113,8 +123,10 @@ object GameGraphicsAutoTuner {
                     appendLine("renderDistance:$optimalChunk")
                     appendLine("mipmapLevels:0")
                     appendLine("fullscreen:false")
-                    if (isPowerVr) {
+                    if (disableImprovedTransparency) {
                         appendLine("improvedTransparency:false")
+                    }
+                    if (isPowerVr) {
                         appendLine("graphicsMode:0")
                     }
                 }

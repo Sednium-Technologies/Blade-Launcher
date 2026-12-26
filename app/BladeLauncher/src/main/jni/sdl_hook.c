@@ -313,7 +313,8 @@ static void *custom_SDL_LoadObject_Func(const char *path) {
     if (path != NULL && strstr(path, "libEGL.so") != NULL) {
         const char *renderer = getenv("POJAV_RENDERER");
         const char *execEgl = getenv("POJAVEXEC_EGL");
-        if (renderer != NULL && strcmp(renderer, "opengles3_ltw") == 0 &&
+        if (renderer != NULL &&
+            (strcmp(renderer, "opengles3_ltw") == 0 || strcmp(renderer, "opengles3_mobileglues") == 0) &&
             execEgl != NULL && execEgl[0] != '\0') {
             LOG_TO_I("SDL_Hook: redirecting SDL_LoadObject('%s') -> '%s'", path, execEgl);
             path = execEgl;

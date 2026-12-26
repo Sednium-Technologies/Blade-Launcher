@@ -12,6 +12,7 @@ import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.renderer.renderers.LTWRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.MobileGluesRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.utils.logging.Logger
@@ -291,16 +292,25 @@ object DeviceHardwareProfiler {
     }
 
     /**
+     * Opt-in toggle for MobileGL / MobileGlues (`libmobileglues.so`) auto-routing.
+     * Kept `false` by default so ARM Mali & PowerVR remain on `LTWRenderer` until benchmarked.
+     */
+    var enableMobileGluesAuto: Boolean = false
+
+    /**
      * Hook for future MobileGL / MobileGlues (`libmobileglues.so`) auto-routing.
-     * Return a renderer instance here once MobileGlues is bundled and verified.
+     * Return a renderer instance here once MobileGlues is verified for auto-selection.
      */
     private fun resolveMobileGluesIfEnabled(
         profile: DeviceProfile,
         minecraftVersion: String?,
         candidates: List<RendererInterface>
     ): RendererInterface? {
-        if (profile.glesVersion >= 3.2 && isModernMinecraftVersion(minecraftVersion)) {
-            return null // Placeholder for future libmobileglues.so integration
+        if (enableMobileGluesAuto &&
+            profile.glesVersion >= 3.2 &&
+            isModernMinecraftVersion(minecraftVersion)
+        ) {
+            return candidates.find { it is MobileGluesRenderer } ?: MobileGluesRenderer
         }
         return null
     }

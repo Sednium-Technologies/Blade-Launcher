@@ -31,11 +31,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +64,8 @@ import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.renderer.renderers.AutoRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.LTWRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.MobileGluesConfig
+import com.sednium.bladelauncher.game.renderer.renderers.MobileGluesRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.game.version.installed.GraphicsApi
 import com.sednium.bladelauncher.path.URL_CLOUD_DRIVE_DRIVER_PLUGINS
@@ -100,6 +107,13 @@ fun RendererSettingsScreen(
         val hasVulkan = remember(context) { checkVulkanSupport(context.packageManager) }
         val is64BitAdreno = remember { DeviceHardwareProfiler.is64BitAdreno() }
         val canUseZink = is64BitAdreno && hasVulkan
+        var showMobileGluesDialog by remember { mutableStateOf(false) }
+
+        if (showMobileGluesDialog) {
+            MobileGluesSettingsDialog(
+                onDismiss = { showMobileGluesDialog = false }
+            )
+        }
 
         AnimatedColumn(
             modifier = Modifier
@@ -229,6 +243,59 @@ fun RendererSettingsScreen(
                         title = stringResource(R.string.settings_renderer_full_screen_title),
                         summary = stringResource(R.string.settings_renderer_full_screen_summary)
                     )
+                }
+            }
+
+            AnimatedItem(scope) { yOffset ->
+                val mgSettings = remember(context, showMobileGluesDialog) { MobileGluesConfig.load(context) }
+                val isMgSelected = AllSettings.renderer.state == MobileGluesRenderer.getUniqueIdentifier()
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isMgSelected) Color(0xFFEA580C).copy(alpha = 0.5f)
+                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    ),
+                    onClick = { showMobileGluesDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "MobileGlues Settings",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Cache ${mgSettings.maxGlslCacheSize} MB \u00B7 ANGLE ${if (mgSettings.enableAngle) "On" else "Off"} \u00B7 MultiDraw: ${mgSettings.multidrawOrder}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = "Configure",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color(0xFFEA580C),
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
 
@@ -496,5 +563,172 @@ fun DriverSummaryLayout(driver: Driver) {
                 text = text, style = MaterialTheme.typography.labelSmall
             )
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MobileGluesSettingsDialog(
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var draft by remember { mutableStateOf(MobileGluesConfig.load(context)) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "MobileGlues Settings",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScrollWithBar(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MobileGluesToggleRow(
+                    title = "ARB_compute_shader",
+                    summary = "Enable compute shader extension",
+                    checked = draft.enableExtComputeShader,
+                    onCheckedChange = { draft = draft.copy(enableExtComputeShader = it) }
+                )
+                MobileGluesToggleRow(
+                    title = "timer_query",
+                    summary = "Enable GL timer query extension",
+                    checked = draft.enableExtTimerQuery,
+                    onCheckedChange = { draft = draft.copy(enableExtTimerQuery = it) }
+                )
+                MobileGluesToggleRow(
+                    title = "Use ANGLE",
+                    summary = "Keep off unless system driver fails",
+                    checked = draft.enableAngle,
+                    onCheckedChange = { draft = draft.copy(enableAngle = it) }
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Error Handling",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val options = listOf(
+                            MobileGluesConfig.IGNORE_ERROR_NONE to "None",
+                            MobileGluesConfig.IGNORE_ERROR_PARTIAL to "Partial (Safe)",
+                            MobileGluesConfig.IGNORE_ERROR_FULL to "Ignore All"
+                        )
+                        options.forEach { (value, label) ->
+                            FilterChip(
+                                selected = draft.ignoreError == value,
+                                onClick = { draft = draft.copy(ignoreError = value) },
+                                label = { Text(label, maxLines = 1, softWrap = false) }
+                            )
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "MultiDraw Order (v2.0.1.1)",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        MobileGluesConfig.MULTIDRAW_PRESETS.forEach { (key, label) ->
+                            FilterChip(
+                                selected = draft.multidrawOrder == key,
+                                onClick = { draft = draft.copy(multidrawOrder = key) },
+                                label = { Text(label, maxLines = 1, softWrap = false) }
+                            )
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "GLSL Cache Size",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "${draft.maxGlslCacheSize} MB",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFFEA580C)
+                        )
+                    }
+                    Slider(
+                        value = draft.maxGlslCacheSize.toFloat(),
+                        onValueChange = { draft = draft.copy(maxGlslCacheSize = it.toInt()) },
+                        valueRange = 0f..256f
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", maxLines = 1, softWrap = false)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    MobileGluesConfig.save(context, draft)
+                    onDismiss()
+                }
+            ) {
+                Text(
+                    text = "Save",
+                    color = Color(0xFFEA580C),
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun MobileGluesToggleRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

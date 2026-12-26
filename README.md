@@ -32,6 +32,17 @@ Signed split-ABI APKs are distributed exclusively via GitHub Releases:
 
 ---
 
+## What Makes Blade Launcher Stand Out
+
+Compared to standard Android launchers (PojavLauncher / ZalithLauncher / MojoLauncher), Blade Launcher adds a Hardware + Software rendering layer tailored for mobile GPUs and Minecraft 26.3+:
+
+- **Hardware + Software Auto-Renderer Engine (`DeviceHardwareProfiler` + `AutoRenderer`):** Detects GPU family (`ARM_MALI`, `POWERVR`, `QUALCOMM_ADRENO`), Android/GLES/Vulkan capabilities, and Minecraft version to pick the optimal renderer out of the box — **OpenLTW** for Mali/PowerVR, **Vulkan Zink + Turnip** for 64-bit Adreno, and **NG-GL4ES** for legacy versions (`<= 1.16.5`).
+- **Bundled MobileGlues v2.0.1.1 with Zero-Friction Auto-Config:** Ships verified `CN=MGDev` binaries (`arm64-v8a`, `armeabi-v7a`, `x86_64`) with automatic `<filesDir>/MG/config.json` generation via `MG_DIR_PATH` (no storage permission or manual `/sdcard/MG` setup required) and a built-in **MobileGlues Settings** UI.
+- **Exclusive Blade Launcher Mali `S0015` Fix (Minecraft 26.3+):** Includes a native `glShaderSource` OIT loop unroll patch in `sdl_dlopen_hook.c` that fixes upstream MobileGlues bug `#488` (`S0015: Outputs declared as arrays may only be indexed by a constant integral expression`) on ARM Mali GPUs.
+- **Smart `GameGraphicsAutoTuner`:** Automatically tunes `options.txt` (including `improvedTransparency:false` on Mali, PowerVR, and MobileGlues) without overwriting the user's manual `renderDistance`.
+
+---
+
 ## Features (through v2.5.4)
 
 ### Minecraft 26.3+ & Multi-GPU Rendering
