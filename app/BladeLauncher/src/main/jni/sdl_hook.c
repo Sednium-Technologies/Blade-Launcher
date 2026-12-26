@@ -184,6 +184,7 @@ static bool isMobileGluesEgl(void) {
 static bool sdlGlesCompatEnabled(void) {
     const char *renderer = getenv("POJAV_RENDERER");
     if (renderer == NULL) return isMobileGluesEgl();
+    if (strcmp(renderer, "opengles3_ltw") == 0) return false; // OpenLTW requires Desktop GL Core Profile, not ES
     if (strstr(renderer, "desktopgl") != NULL) return false;
     if (strncmp(renderer, "gallium_", 8) == 0) return false; // OSMesa 系
     if (strcmp(renderer, "custom_gallium") == 0 || strcmp(renderer, "vulkan_zink") == 0) return false;
@@ -307,6 +308,15 @@ static void *custom_SDL_LoadObject_Func(const char *path) {
         if (vkptr != NULL && vkptr[0] != '\0') {
             void *handle = (void *) (uintptr_t) strtoull(vkptr, NULL, 16);
             if (handle != NULL) return handle;
+        }
+    }
+    if (path != NULL && strstr(path, "libEGL.so") != NULL) {
+        const char *renderer = getenv("POJAV_RENDERER");
+        const char *execEgl = getenv("POJAVEXEC_EGL");
+        if (renderer != NULL && strcmp(renderer, "opengles3_ltw") == 0 &&
+            execEgl != NULL && execEgl[0] != '\0') {
+            LOG_TO_I("SDL_Hook: redirecting SDL_LoadObject('%s') -> '%s'", path, execEgl);
+            path = execEgl;
         }
     }
     void *r = BYTEHOOK_CALL_PREV(custom_SDL_LoadObject_Func, SDL_LoadObject_t, path);

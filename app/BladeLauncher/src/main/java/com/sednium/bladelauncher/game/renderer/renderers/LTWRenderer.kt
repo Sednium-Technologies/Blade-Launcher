@@ -24,11 +24,14 @@ object LTWRenderer : RendererInterface {
     override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {
         mapOf(
             "LIBGL_ES" to "3",
-            "POJAV_RENDERER" to "opengles3_ltw"
+            "POJAV_RENDERER" to "opengles3_ltw",
+            "POJAVEXEC_EGL" to "libltw.so"
         )
     }
 
     override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
 
     override fun getRendererLibrary(): String = "libltw.so"
+
+    override fun getRendererEGL(): String = "libltw.so"
 }
