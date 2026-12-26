@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include "gl_bridge.h"
 #include "egl_loader.h"
+#include "renderer_config.h"
 
 //
 // Created by maks on 17.09.2022.
@@ -105,7 +106,9 @@ gl_render_window_t* gl_init_context(gl_render_window_t *share) {
         if (!bindResult) printf("EGLBridge: bind failed: %p\n", eglGetError_p());
     }
 
-    int libgl_es = strtol(getenv("LIBGL_ES"), NULL, 0);
+    const char *libgl_es_env = getenv("LIBGL_ES");
+    int libgl_es = libgl_es_env != NULL ? (int)strtol(libgl_es_env, NULL, 0) : 2;
+    if (pojav_environ->config_renderer == RENDERER_LTW && libgl_es < 3) libgl_es = 3;
     if (libgl_es < 0 || libgl_es > INT16_MAX) libgl_es = 2;
     const EGLint egl_context_attributes[] = { EGL_CONTEXT_CLIENT_VERSION, libgl_es, EGL_NONE };
     bundle->context = eglCreateContext_p(g_EglDisplay, bundle->config, share == NULL ? EGL_NO_CONTEXT : share->context, egl_context_attributes);

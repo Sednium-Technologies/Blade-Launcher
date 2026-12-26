@@ -8,6 +8,7 @@ import com.sednium.bladelauncher.game.plugin.driver.Driver
 import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
+import com.sednium.bladelauncher.game.renderer.renderers.LTWRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.utils.logging.Logger
@@ -187,8 +188,7 @@ object DeviceHardwareProfiler {
         return when (gpu) {
             GpuFamily.QUALCOMM_ADRENO -> if (raw.isNotEmpty()) raw else "Adreno"
             GpuFamily.ARM_MALI -> if (raw.isNotEmpty()) raw else "Mali"
-            // Experimental / pending hardware verification on physical PowerVR devices.
-            GpuFamily.POWERVR -> if (raw.isNotEmpty()) "$raw (Experimental)" else "PowerVR (Experimental)"
+            GpuFamily.POWERVR -> if (raw.isNotEmpty()) raw else "PowerVR"
             GpuFamily.INTEL_MESA -> if (raw.isNotEmpty()) raw else "Intel / Mesa"
             GpuFamily.UNKNOWN -> if (raw.isNotEmpty()) raw else "Unknown GPU"
         }
@@ -216,9 +216,8 @@ object DeviceHardwareProfiler {
             gpu == GpuFamily.QUALCOMM_ADRENO && hasVulkan && !is32Bit -> {
                 candidates.find { it is VulkanZinkRenderer } ?: NGGL4ESRenderer
             }
-            // PowerVR: Experimental / pending hardware verification on real Rogue/IMG hardware.
-            gpu == GpuFamily.POWERVR -> NGGL4ESRenderer
-            gpu == GpuFamily.ARM_MALI -> NGGL4ESRenderer
+            gpu == GpuFamily.POWERVR -> candidates.find { it is LTWRenderer } ?: LTWRenderer
+            gpu == GpuFamily.ARM_MALI -> candidates.find { it is LTWRenderer } ?: LTWRenderer
             gpu == GpuFamily.INTEL_MESA -> NGGL4ESRenderer
             else -> candidates.firstOrNull() ?: NGGL4ESRenderer
         }

@@ -19,6 +19,7 @@
 package com.sednium.bladelauncher.game.tune
 
 import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
+import com.sednium.bladelauncher.utils.device.GpuFamily
 import com.sednium.bladelauncher.utils.logging.Logger
 import java.io.File
 
@@ -28,6 +29,7 @@ object GameGraphicsAutoTuner {
     fun tuneSettings(gameDir: File) {
         runCatching {
             val optionsFile = File(gameDir, "options.txt")
+            val isPowerVr = DeviceHardwareProfiler.getGpuFamily() == GpuFamily.POWERVR
             if (optionsFile.exists()) {
                 var content = optionsFile.readText()
                 var modified = false
@@ -40,7 +42,7 @@ object GameGraphicsAutoTuner {
                     content = content.replace("cutoutLeaves:false", "cutoutLeaves:true")
                     modified = true
                 }
-                // Critical stability fix for mobile GPUs / GL4ES:
+                // Critical stability fix for mobile GPUs / GLES3 translation layers:
                 // Mipmaps > 0 cause texture atlas generation failures and black screens after the Mojang splash on mobile GPUs.
                 // Ensure mipmaps are disabled (0) and fullscreen is false to guarantee stable rendering.
                 if (content.contains("mipmapLevels:4") || content.contains("mipmapLevels:3") || content.contains("mipmapLevels:2") || content.contains("mipmapLevels:1")) {
@@ -50,6 +52,30 @@ object GameGraphicsAutoTuner {
                 if (content.contains("fullscreen:true")) {
                     content = content.replace("fullscreen:true", "fullscreen:false")
                     modified = true
+                }
+                if (isPowerVr) {
+                    if (content.contains("improvedTransparency:true")) {
+                        content = content.replace("improvedTransparency:true", "improvedTransparency:false")
+                        modified = true
+                    } else if (!content.contains("improvedTransparency:")) {
+                        content = appendOption(content, "improvedTransparency:false")
+                        modified = true
+                    }
+                    if (Regex("graphicsMode:[12]").containsMatchIn(content)) {
+                        content = content.replace(Regex("graphicsMode:[12]"), "graphicsMode:0")
+                        modified = true
+                    } else if (!content.contains("graphicsMode:")) {
+                        content = appendOption(content, "graphicsMode:0")
+                        modified = true
+                    }
+                    if (!content.contains("mipmapLevels:")) {
+                        content = appendOption(content, "mipmapLevels:0")
+                        modified = true
+                    }
+                    if (!content.contains("fullscreen:")) {
+                        content = appendOption(content, "fullscreen:false")
+                        modified = true
+                    }
                 }
                 if (content.contains("graphicsPreset:\"custom\"") || content.contains("graphicsPreset:\"fast\"")) {
                     content = content.replace("graphicsPreset:\"custom\"", "graphicsPreset:\"fancy\"")
@@ -68,14 +94,7 @@ object GameGraphicsAutoTuner {
                 // If it is already present, preserve the user's manual choice.
                 if (!content.contains("renderDistance:")) {
                     val optimalChunk = DeviceHardwareProfiler.getOptimalChunkDistance()
-                    val renderDistanceLine = "renderDistance:$optimalChunk"
-                    content = if (content.isEmpty()) {
-                        renderDistanceLine + "\n"
-                    } else if (content.endsWith("\n")) {
-                        content + renderDistanceLine + "\n"
-                    } else {
-                        content + "\n" + renderDistanceLine + "\n"
-                    }
+                    content = appendOption(content, "renderDistance:$optimalChunk")
                     modified = true
                     Logger.info(TAG, "Auto-tuned renderDistance: $optimalChunk for GPU: ${DeviceHardwareProfiler.getGpuFamily()}")
                 } else {
@@ -90,7 +109,16 @@ object GameGraphicsAutoTuner {
                 // Fresh install: initialize options.txt with optimal chunk distance and safe mobile settings
                 val optimalChunk = DeviceHardwareProfiler.getOptimalChunkDistance()
                 optionsFile.parentFile?.mkdirs()
-                optionsFile.writeText("renderDistance:$optimalChunk\nmipmapLevels:0\nfullscreen:false\n")
+                val baseOptions = buildString {
+                    appendLine("renderDistance:$optimalChunk")
+                    appendLine("mipmapLevels:0")
+                    appendLine("fullscreen:false")
+                    if (isPowerVr) {
+                        appendLine("improvedTransparency:false")
+                        appendLine("graphicsMode:0")
+                    }
+                }
+                optionsFile.writeText(baseOptions)
                 Logger.info(TAG, "Created options.txt with initial optimal renderDistance and safe mobile settings")
             }
 
@@ -106,6 +134,14 @@ object GameGraphicsAutoTuner {
             }
         }.onFailure {
             Logger.warning(TAG, "Auto-tuning skipped: ${it.message}")
+        }
+    }
+
+    private fun appendOption(content: String, line: String): String {
+        return when {
+            content.isEmpty() -> "$line\n"
+            content.endsWith("\n") -> "$content$line\n"
+            else -> "$content\n$line\n"
         }
     }
 }

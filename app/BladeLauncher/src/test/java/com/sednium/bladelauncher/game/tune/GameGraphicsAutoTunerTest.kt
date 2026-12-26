@@ -154,6 +154,58 @@ class GameGraphicsAutoTunerTest {
     }
 
     @Test
+    fun testPowerVrRulesEnforcedWhilePreservingRenderDistance() {
+        val optionsFile = File(gameDir, "options.txt")
+        optionsFile.writeText(
+            """
+            renderDistance:8
+            improvedTransparency:true
+            graphicsMode:2
+            mipmapLevels:4
+            fullscreen:true
+            """.trimIndent()
+        )
+
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.POWERVR)
+        GameGraphicsAutoTuner.tuneSettings(gameDir)
+
+        val content = optionsFile.readText()
+        assertTrue("Manual renderDistance:8 must be preserved", content.contains("renderDistance:8"))
+        assertTrue("improvedTransparency should be false on PowerVR", content.contains("improvedTransparency:false"))
+        assertFalse("improvedTransparency:true should be replaced on PowerVR", content.contains("improvedTransparency:true"))
+        assertTrue("graphicsMode should be 0 (Fast) on PowerVR", content.contains("graphicsMode:0"))
+        assertFalse("graphicsMode:2 should be replaced on PowerVR", content.contains("graphicsMode:2"))
+        assertTrue("mipmapLevels should be 0 on PowerVR", content.contains("mipmapLevels:0"))
+        assertTrue("fullscreen should be false on PowerVR", content.contains("fullscreen:false"))
+    }
+
+    @Test
+    fun testPowerVrFreshInstallWritesSafeDefaults() {
+        val optionsFile = File(gameDir, "options.txt")
+        assertFalse(optionsFile.exists())
+
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.POWERVR)
+        GameGraphicsAutoTuner.tuneSettings(gameDir)
+
+        assertTrue(optionsFile.exists())
+        val content = optionsFile.readText()
+        assertTrue(content.contains("renderDistance:4"))
+        assertTrue(content.contains("mipmapLevels:0"))
+        assertTrue(content.contains("fullscreen:false"))
+        assertTrue(content.contains("improvedTransparency:false"))
+        assertTrue(content.contains("graphicsMode:0"))
+    }
+
+    @Test
+    fun testPowerVrDisplayLabelHasNoExperimentalTag() {
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.POWERVR, renderer = "PowerVR Rogue GE8320")
+        assertEquals("PowerVR Rogue GE8320", DeviceHardwareProfiler.getGpuDisplayLabel())
+
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.POWERVR, renderer = "")
+        assertEquals("PowerVR", DeviceHardwareProfiler.getGpuDisplayLabel())
+    }
+
+    @Test
     fun testNonExistentConfigDirDoesNotCrash() {
         val nonExistentDir = File(gameDir, "does_not_exist")
         // Should not throw any exception

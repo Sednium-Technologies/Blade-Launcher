@@ -69,6 +69,24 @@ static void *resolve_real_glGetError(void) {
             return sym;
         }
     }
+    // Only resolve glGetError from libltw.so if it is already loaded or explicitly selected.
+    const char *active_renderer = getenv("POJAV_RENDERER");
+    bool ltw_selected = (active_renderer != NULL && strcmp(active_renderer, "opengles3_ltw") == 0);
+    void *ltw_handle = dlopen("libltw.so", RTLD_NOLOAD | RTLD_LOCAL | RTLD_LAZY);
+    if (ltw_handle == NULL && ltw_selected) {
+        ltw_handle = dlopen("libltw.so", RTLD_LOCAL | RTLD_LAZY);
+    }
+    if (ltw_handle != NULL) {
+        void *sym = dlsym(ltw_handle, "glGetError");
+        if (sym != NULL) {
+            sGlGetErrorAddress = sym;
+            if (sGlLibraryHandle == NULL) {
+                sGlLibraryHandle = ltw_handle;
+            }
+            sInDlsym = false;
+            return sym;
+        }
+    }
     const char *candidates[] = {
         "libng_gl4es.so",
         "libgl4es_114.so",

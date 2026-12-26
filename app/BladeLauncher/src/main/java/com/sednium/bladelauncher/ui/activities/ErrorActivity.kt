@@ -41,7 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
-import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.LTWRenderer
 import com.sednium.bladelauncher.setting.AllSettings
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.sednium.bladelauncher.R
@@ -221,7 +221,7 @@ class ErrorActivity : BaseAppCompatActivity(refreshData = false) {
                                     )
                                     Button(
                                         onClick = {
-                                            AllSettings.renderer.save(NGGL4ESRenderer.getUniqueIdentifier())
+                                            AllSettings.renderer.save(LTWRenderer.getUniqueIdentifier())
                                             Toast.makeText(
                                                 this@ErrorActivity,
                                                 R.string.crash_graphics_recovery_applied,

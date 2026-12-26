@@ -22,6 +22,7 @@ import android.content.Context
 import com.sednium.bladelauncher.game.renderer.renderers.AutoRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.FreedrenoRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.GL4ESRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.LTWRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.PanfrostRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VirGLRenderer
@@ -56,6 +57,7 @@ object Renderers {
 
         addRenderers(
             AutoRenderer,
+            LTWRenderer,
             NGGL4ESRenderer,
             GL4ESRenderer,
             VulkanZinkRenderer,

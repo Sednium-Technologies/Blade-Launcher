@@ -58,7 +58,7 @@ import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.game.renderer.Renderers
 import com.sednium.bladelauncher.game.renderer.renderers.AutoRenderer
-import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.LTWRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.game.version.installed.GraphicsApi
 import com.sednium.bladelauncher.path.URL_CLOUD_DRIVE_DRIVER_PLUGINS
@@ -354,7 +354,7 @@ private fun GraphicsQuickFixCard(
 ) {
     val accent = Color(0xFFEA580C)
     val autoId = AutoRenderer.getUniqueIdentifier()
-    val compatId = NGGL4ESRenderer.getUniqueIdentifier()
+    val compatId = LTWRenderer.getUniqueIdentifier()
     val vulkanId = VulkanZinkRenderer.getUniqueIdentifier()
 
     Surface(
