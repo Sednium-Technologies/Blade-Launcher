@@ -1,5 +1,8 @@
 package com.sednium.bladelauncher.utils.device
 
+import com.sednium.bladelauncher.game.renderer.renderers.LTWRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.NGGL4ESRenderer
+import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -215,5 +218,110 @@ class DeviceHardwareProfilerTest {
 
         System.clearProperty("blade.gpu_override")
         DeviceHardwareProfiler.clearCache()
+    }
+
+    @Test
+    fun testParseGlesAndVulkanVersions() {
+        assertEquals(3.2, DeviceHardwareProfiler.parseGlesVersion(0x00030002), 0.001)
+        assertEquals(3.0, DeviceHardwareProfiler.parseGlesVersion(0x00030000), 0.001)
+        assertEquals(0.0, DeviceHardwareProfiler.parseGlesVersion(0), 0.001)
+
+        // VK_MAKE_VERSION(major, minor, patch) = (major << 22) | (minor << 12) | patch
+        assertEquals(1.3, DeviceHardwareProfiler.parseVulkanVersion((1 shl 22) or (3 shl 12)), 0.001)
+        assertEquals(1.1, DeviceHardwareProfiler.parseVulkanVersion((1 shl 22) or (1 shl 12)), 0.001)
+        assertEquals(1.0, DeviceHardwareProfiler.parseVulkanVersion(1 shl 22), 0.001)
+        assertEquals(0.0, DeviceHardwareProfiler.parseVulkanVersion(0), 0.001)
+    }
+
+    @Test
+    fun testDecisionEngineAdreno64Vulkan13Android14() {
+        val profile = DeviceProfile(
+            gpuFamily = GpuFamily.QUALCOMM_ADRENO,
+            gpuRendererName = "Adreno (TM) 740",
+            is64Bit = true,
+            totalRamMb = 8192L,
+            androidSdkInt = 34,
+            glesVersion = 3.2,
+            vulkanVersion = 1.3
+        )
+        assertEquals(VulkanZinkRenderer, DeviceHardwareProfiler.resolveRenderer(profile, "26.3"))
+        assertEquals(VulkanZinkRenderer, DeviceHardwareProfiler.resolveRenderer(profile, "1.21.4"))
+        assertEquals(VulkanZinkRenderer, DeviceHardwareProfiler.resolveRenderer(profile, null))
+    }
+
+    @Test
+    fun testDecisionEngineAdreno64Vulkan10OrNoVulkan() {
+        val vk10 = DeviceProfile(
+            gpuFamily = GpuFamily.QUALCOMM_ADRENO,
+            gpuRendererName = "Adreno (TM) 510",
+            is64Bit = true,
+            totalRamMb = 4096L,
+            androidSdkInt = 30,
+            glesVersion = 3.2,
+            vulkanVersion = 1.0
+        )
+        val noVk = vk10.copy(vulkanVersion = 0.0)
+
+        assertEquals(LTWRenderer, DeviceHardwareProfiler.resolveRenderer(vk10, "26.3"))
+        assertEquals(LTWRenderer, DeviceHardwareProfiler.resolveRenderer(noVk, "26.3"))
+    }
+
+    @Test
+    fun testDecisionEngineAdreno32BitBlocksTurnip() {
+        val profile = DeviceProfile(
+            gpuFamily = GpuFamily.QUALCOMM_ADRENO,
+            gpuRendererName = "Adreno (TM) 610",
+            is64Bit = false,
+            totalRamMb = 4096L,
+            androidSdkInt = 33,
+            glesVersion = 3.2,
+            vulkanVersion = 1.1
+        )
+        assertEquals(LTWRenderer, DeviceHardwareProfiler.resolveRenderer(profile, "26.3"))
+    }
+
+    @Test
+    fun testDecisionEngineMaliG57AndPowerVR263() {
+        val maliG57 = DeviceProfile(
+            gpuFamily = GpuFamily.ARM_MALI,
+            gpuRendererName = "Mali-G57",
+            is64Bit = true,
+            totalRamMb = 8192L,
+            androidSdkInt = 33,
+            glesVersion = 3.2,
+            vulkanVersion = 1.1
+        )
+        val powerVr = DeviceProfile(
+            gpuFamily = GpuFamily.POWERVR,
+            gpuRendererName = "PowerVR Rogue GE8320",
+            is64Bit = true,
+            totalRamMb = 4096L,
+            androidSdkInt = 31,
+            glesVersion = 3.2,
+            vulkanVersion = 1.1
+        )
+        assertEquals(LTWRenderer, DeviceHardwareProfiler.resolveRenderer(maliG57, "26.3"))
+        assertEquals(LTWRenderer, DeviceHardwareProfiler.resolveRenderer(powerVr, "26.3"))
+    }
+
+    @Test
+    fun testDecisionEngineLegacyMinecraftUsesNGGL4ES() {
+        val adreno = DeviceProfile(
+            gpuFamily = GpuFamily.QUALCOMM_ADRENO,
+            gpuRendererName = "Adreno (TM) 740",
+            is64Bit = true,
+            totalRamMb = 8192L,
+            androidSdkInt = 34,
+            glesVersion = 3.2,
+            vulkanVersion = 1.3
+        )
+        val mali = adreno.copy(gpuFamily = GpuFamily.ARM_MALI, gpuRendererName = "Mali-G57", vulkanVersion = 1.1)
+        val powerVr = adreno.copy(gpuFamily = GpuFamily.POWERVR, gpuRendererName = "PowerVR Rogue GE8320")
+
+        for (profile in listOf(adreno, mali, powerVr)) {
+            assertEquals(NGGL4ESRenderer, DeviceHardwareProfiler.resolveRenderer(profile, "1.8.9"))
+            assertEquals(NGGL4ESRenderer, DeviceHardwareProfiler.resolveRenderer(profile, "1.12.2"))
+            assertEquals(NGGL4ESRenderer, DeviceHardwareProfiler.resolveRenderer(profile, "1.16.5"))
+        }
     }
 }

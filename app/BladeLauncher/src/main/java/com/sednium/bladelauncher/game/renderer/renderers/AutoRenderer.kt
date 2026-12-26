@@ -12,6 +12,7 @@ package com.sednium.bladelauncher.game.renderer.renderers
 import android.content.Context
 import com.sednium.bladelauncher.game.renderer.RendererInterface
 import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
+import java.util.Locale
 
 object AutoRenderer : RendererInterface {
     override fun getRendererId(): String = "auto"
@@ -23,11 +24,18 @@ object AutoRenderer : RendererInterface {
     override fun getRendererSummary(): String =
         "Automatically picks the best renderer and chunk distance for your GPU."
 
-    fun getResolvedSummary(context: Context): String {
-        val resolved = DeviceHardwareProfiler.resolveRenderer(context, "auto")
-        val gpuLabel = DeviceHardwareProfiler.getGpuDisplayLabel()
+    @JvmOverloads
+    fun getResolvedSummary(context: Context, minecraftVersion: String? = null): String {
+        val profile = DeviceHardwareProfiler.captureDeviceProfile(context)
+        val resolved = DeviceHardwareProfiler.resolveRenderer(context, "auto", minecraftVersion)
         val chunks = DeviceHardwareProfiler.getOptimalChunkDistance()
-        return "Auto \u2192 ${resolved.getRendererName()} \u00B7 $gpuLabel \u00B7 $chunks chunks"
+        val glesLabel = "GLES %.1f".format(Locale.US, profile.glesVersion)
+        val vkLabel = if (profile.vulkanVersion > 0.0) {
+            "VK %.1f".format(Locale.US, profile.vulkanVersion)
+        } else {
+            "No VK"
+        }
+        return "Auto \u2192 ${resolved.getRendererName()} \u00B7 ${profile.gpuRendererName} \u00B7 $glesLabel \u00B7 $vkLabel \u00B7 $chunks chunks"
     }
 
     override fun getRendererEnv(): Lazy<Map<String, String>> = lazy { emptyMap() }

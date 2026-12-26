@@ -1,9 +1,12 @@
 package com.sednium.bladelauncher.utils.device
 
+import android.app.ActivityManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
+import android.os.Build
 import com.sednium.bladelauncher.game.plugin.driver.Driver
 import com.sednium.bladelauncher.game.plugin.driver.DriverPluginManager
 import com.sednium.bladelauncher.game.renderer.RendererInterface
@@ -21,6 +24,16 @@ enum class GpuFamily {
     INTEL_MESA,
     UNKNOWN
 }
+
+data class DeviceProfile(
+    val gpuFamily: GpuFamily,
+    val gpuRendererName: String,
+    val is64Bit: Boolean,
+    val totalRamMb: Long,
+    val androidSdkInt: Int,
+    val glesVersion: Double,
+    val vulkanVersion: Double
+)
 
 object DeviceHardwareProfiler {
     private const val TAG = "HardwareProfiler"
@@ -199,7 +212,134 @@ object DeviceHardwareProfiler {
         return getGpuFamily() == GpuFamily.QUALCOMM_ADRENO && !is32Bit
     }
 
-    fun resolveRenderer(context: Context, requested: String): RendererInterface {
+    fun parseGlesVersion(reqGlEsVersion: Int): Double {
+        if (reqGlEsVersion <= 0) return 0.0
+        val major = (reqGlEsVersion ushr 16) and 0xFFFF
+        val minor = reqGlEsVersion and 0xFFFF
+        return major + (minor / 10.0)
+    }
+
+    fun parseVulkanVersion(rawVersion: Int): Double {
+        if (rawVersion <= 0) return 0.0
+        val major = (rawVersion ushr 22) and 0x3FF
+        val minor = (rawVersion ushr 12) and 0x3FF
+        return major + (minor / 10.0)
+    }
+
+    private fun probeGlesVersion(context: Context): Double {
+        return try {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            val req = am?.deviceConfigurationInfo?.reqGlEsVersion ?: 0
+            parseGlesVersion(req)
+        } catch (e: Throwable) {
+            Logger.warning(TAG, "Failed to probe GLES version: ${e.message}")
+            0.0
+        }
+    }
+
+    private fun probeVulkanVersion(packageManager: PackageManager): Double {
+        return try {
+            val features = packageManager.systemAvailableFeatures
+            val vkFeature = features.firstOrNull {
+                it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION
+            } ?: return 0.0
+            parseVulkanVersion(vkFeature.version)
+        } catch (e: Throwable) {
+            Logger.warning(TAG, "Failed to probe Vulkan version: ${e.message}")
+            0.0
+        }
+    }
+
+    private fun probeTotalRamMb(context: Context): Long {
+        return try {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return 0L
+            val memInfo = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(memInfo)
+            memInfo.totalMem / (1024L * 1024L)
+        } catch (e: Throwable) {
+            Logger.warning(TAG, "Failed to probe total RAM: ${e.message}")
+            0L
+        }
+    }
+
+    fun captureDeviceProfile(context: Context): DeviceProfile {
+        val is32Bit = Architecture.is32BitsDevice || Architecture.getRunningAppArch() == Architecture.ARCH_ARM
+        return DeviceProfile(
+            gpuFamily = getGpuFamily(),
+            gpuRendererName = getGpuDisplayLabel(),
+            is64Bit = !is32Bit,
+            totalRamMb = probeTotalRamMb(context),
+            androidSdkInt = Build.VERSION.SDK_INT,
+            glesVersion = probeGlesVersion(context),
+            vulkanVersion = probeVulkanVersion(context.packageManager)
+        )
+    }
+
+    internal fun isLegacyMinecraftVersion(minecraftVersion: String?): Boolean {
+        val raw = minecraftVersion?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        val match = Regex("""^(\d+)\.(\d+)(?:\.(\d+))?""").find(raw) ?: return false
+        val major = match.groupValues[1].toIntOrNull() ?: return false
+        val minor = match.groupValues[2].toIntOrNull() ?: return false
+        val patch = match.groupValues.getOrNull(3)?.toIntOrNull() ?: 0
+        if (major < 1) return true
+        if (major > 1) return false
+        return minor < 16 || (minor == 16 && patch <= 5)
+    }
+
+    internal fun isModernMinecraftVersion(minecraftVersion: String?): Boolean {
+        return !isLegacyMinecraftVersion(minecraftVersion)
+    }
+
+    /**
+     * Hook for future MobileGL / MobileGlues (`libmobileglues.so`) auto-routing.
+     * Return a renderer instance here once MobileGlues is bundled and verified.
+     */
+    private fun resolveMobileGluesIfEnabled(
+        profile: DeviceProfile,
+        minecraftVersion: String?,
+        candidates: List<RendererInterface>
+    ): RendererInterface? {
+        if (profile.glesVersion >= 3.2 && isModernMinecraftVersion(minecraftVersion)) {
+            return null // Placeholder for future libmobileglues.so integration
+        }
+        return null
+    }
+
+    fun resolveRenderer(
+        profile: DeviceProfile,
+        minecraftVersion: String? = null,
+        candidates: List<RendererInterface> = emptyList()
+    ): RendererInterface {
+        // 1. Legacy Minecraft (<= 1.16.5): prefer NG-GL4ES across all GPUs.
+        if (isLegacyMinecraftVersion(minecraftVersion)) {
+            return candidates.find { it is NGGL4ESRenderer } ?: NGGL4ESRenderer
+        }
+
+        // 2. 64-bit Adreno + Vulkan >= 1.1 + Android 10+ (API 29): prefer Vulkan Zink (+ Turnip).
+        if (profile.gpuFamily == GpuFamily.QUALCOMM_ADRENO &&
+            profile.is64Bit &&
+            profile.vulkanVersion >= 1.1 &&
+            profile.androidSdkInt >= Build.VERSION_CODES.Q
+        ) {
+            return candidates.find { it is VulkanZinkRenderer } ?: VulkanZinkRenderer
+        }
+
+        // 3. Future MobileGL / MobileGlues hook for GLES 3.2+ modern versions.
+        resolveMobileGluesIfEnabled(profile, minecraftVersion, candidates)?.let { return it }
+
+        // 4. ARM Mali / PowerVR / 32-bit / Vulkan < 1.1 (modern & 26.3+): prefer OpenLTW.
+        return when {
+            profile.gpuFamily == GpuFamily.INTEL_MESA -> candidates.find { it is NGGL4ESRenderer } ?: NGGL4ESRenderer
+            else -> candidates.find { it is LTWRenderer } ?: LTWRenderer
+        }
+    }
+
+    @JvmOverloads
+    fun resolveRenderer(
+        context: Context,
+        requested: String,
+        minecraftVersion: String? = null
+    ): RendererInterface {
         val compatible = Renderers.getCompatibleRenderers(context).second
         if (requested.isNotEmpty() && requested != "auto") {
             val userRenderer = compatible.find { it.getUniqueIdentifier() == requested || it.getRendererId() == requested }
@@ -207,20 +347,8 @@ object DeviceHardwareProfiler {
         }
 
         val candidates = compatible.filter { it.getUniqueIdentifier() != "auto" }.ifEmpty { compatible }
-        val hasVulkan = checkVulkanSupport(context.packageManager)
-        val gpu = getGpuFamily()
-        val is32Bit = Architecture.is32BitsDevice || Architecture.getRunningAppArch() == Architecture.ARCH_ARM
-
-        return when {
-            // Vulkan Zink requires 64-bit Turnip driver on Adreno. On 32-bit ARM, Zink on system driver causes a black screen.
-            gpu == GpuFamily.QUALCOMM_ADRENO && hasVulkan && !is32Bit -> {
-                candidates.find { it is VulkanZinkRenderer } ?: NGGL4ESRenderer
-            }
-            gpu == GpuFamily.POWERVR -> candidates.find { it is LTWRenderer } ?: LTWRenderer
-            gpu == GpuFamily.ARM_MALI -> candidates.find { it is LTWRenderer } ?: LTWRenderer
-            gpu == GpuFamily.INTEL_MESA -> NGGL4ESRenderer
-            else -> candidates.firstOrNull() ?: NGGL4ESRenderer
-        }
+        val profile = captureDeviceProfile(context)
+        return resolveRenderer(profile, minecraftVersion, candidates)
     }
 
     @JvmOverloads

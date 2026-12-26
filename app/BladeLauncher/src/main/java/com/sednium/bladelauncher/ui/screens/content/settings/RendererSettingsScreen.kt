@@ -432,7 +432,10 @@ private fun GraphicsQuickFixCard(
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-fun RendererSummaryLayout(renderer: RendererInterface) {
+fun RendererSummaryLayout(
+    renderer: RendererInterface,
+    minecraftVersion: String? = null
+) {
     val context = LocalContext.current
     FlowRow(
         modifier = Modifier.alpha(0.85f),
@@ -440,7 +443,9 @@ fun RendererSummaryLayout(renderer: RendererInterface) {
     ) {
         with(renderer) {
             if (this is AutoRenderer) {
-                val resolvedSummary = remember(context) { AutoRenderer.getResolvedSummary(context) }
+                val resolvedSummary = remember(context, minecraftVersion) {
+                    AutoRenderer.getResolvedSummary(context, minecraftVersion)
+                }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = Color(0xFFEA580C).copy(alpha = 0.12f)

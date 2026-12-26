@@ -250,12 +250,15 @@ fun LaunchGameOperation(
                 }
 
                 //开始检查渲染器的版本支持情况
-                Renderers.setCurrentRenderer(activity, version.getRenderer())
+                val mcVer = version.getVersionInfo()!!.minecraftVersion
+                Renderers.setCurrentRenderer(
+                    context = activity,
+                    uniqueIdentifier = version.getRenderer(),
+                    minecraftVersion = mcVer
+                )
                 val currentRenderer = Renderers.getCurrentRenderer()
                 val rendererMinVer = currentRenderer.getMinMCVersion()
                 val rendererMaxVer = currentRenderer.getMaxMCVersion()
-
-                val mcVer = version.getVersionInfo()!!.minecraftVersion
 
                 val isRendererUnsupported =
                     (rendererMinVer?.let { mcVer.isLowerTo(it) } ?: false) ||

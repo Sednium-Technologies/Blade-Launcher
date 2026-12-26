@@ -117,6 +117,7 @@ fun VersionConfigScreen(
                         .fillMaxWidth()
                         .offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
                     config = config,
+                    minecraftVersion = version.getVersionInfo()?.minecraftVersion,
                     submitError = submitError
                 )
             }
@@ -148,6 +149,7 @@ fun VersionConfigScreen(
 @Composable
 private fun VersionConfigs(
     config: VersionConfig,
+    minecraftVersion: String?,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -204,7 +206,10 @@ private fun VersionConfigs(
             getItemId = { it.id },
             getItemSummary = { item ->
                 renderers.find { it.getUniqueIdentifier() == item.id }?.let { renderer ->
-                    RendererSummaryLayout(renderer)
+                    RendererSummaryLayout(
+                        renderer = renderer,
+                        minecraftVersion = minecraftVersion
+                    )
                 }
             },
             onValueChange = { item ->
