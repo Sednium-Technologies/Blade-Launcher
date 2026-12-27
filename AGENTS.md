@@ -41,7 +41,7 @@ apksigner verify --verbose --print-certs <apk>
 - `DeviceHardwareProfiler.kt`, `AutoRenderer.kt`, `MobileGluesConfig.kt`, `MobileGluesRenderer.kt`, and `GameGraphicsAutoTuner.kt`.
 
 ### Other Protected Assets
-- `app/BladeLauncher/src/main/assets/components/launcher/MioLibPatcher.jar` — **NEVER** inject debug shaders; always edit `app/BladeLauncher/patcher-src/` and rebuild cleanly.
+- `app/BladeLauncher/src/main/assets/components/launcher/MioLibPatcher.jar` — **NEVER** inject debug shaders; always edit `app/BladeLauncher/patcher-src/` and rebuild cleanly (currently `version=28`, includes `PipelineValidator.validateSPIRV` skip patch for Minecraft 26.4+).
 - `app/BladeLauncher/zalith_launcher.jks`, `app/.store_password.txt`, `app/.key_password.txt`, and any secrets/tokens — **NEVER** commit or expose.
 - `LICENSE`, GPL-3.0 notices, and upstream **MovTery / ZalithLauncher2** attribution in `AboutInfoScreen.kt` and `UrlManager.kt` (`URL_PROJECT`).
 - `org.lwjgl`, `com.oracle.dalvik`, and `org.jackhuang.hmcl` package namespaces.

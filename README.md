@@ -2,10 +2,10 @@
 
 # Blade Launcher
 
-**Android Launcher for Minecraft: Java Edition (including 26.3+)**
+**Android Launcher for Minecraft: Java Edition (including 26.4+)**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20%28API%2026%2B%29-EA580C?style=for-the-badge&logo=android)](https://developer.android.com)
-[![Release](https://img.shields.io/badge/Release-v2.5.4-EA580C?style=for-the-badge&logo=github)](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.4)
+[![Release](https://img.shields.io/badge/Release-v2.5.5-EA580C?style=for-the-badge&logo=github)](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7F52FF?style=for-the-badge&logo=kotlin)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3-4285F4?style=for-the-badge&logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
 [![Java Runtimes](https://img.shields.io/badge/Java-8%20%7C%2017%20%7C%2021%20%7C%2025%20LTS-ED8B00?style=for-the-badge&logo=openjdk)](https://openjdk.org)
@@ -23,9 +23,9 @@ Signed split-ABI APKs are distributed exclusively via GitHub Releases:
 
 | Asset | Architecture | Release |
 |---|---|---|
-| [**BladeLauncher-2.5.4-arm64-v8a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.4/BladeLauncher-2.5.4-arm64-v8a.apk) | `arm64-v8a` (64-bit ARM, recommended) | [v2.5.4](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.4) |
-| [**BladeLauncher-2.5.4-armeabi-v7a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.4/BladeLauncher-2.5.4-armeabi-v7a.apk) | `armeabi-v7a` (32-bit ARM) | [v2.5.4](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.4) |
-| [**BladeLauncher-2.5.4-x86_64.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.4/BladeLauncher-2.5.4-x86_64.apk) | `x86_64` (emulators / x86 devices) | [v2.5.4](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.4) |
+| [**BladeLauncher-2.5.5-arm64-v8a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.5/BladeLauncher-2.5.5-arm64-v8a.apk) | `arm64-v8a` (64-bit ARM, recommended) | [v2.5.5](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5) |
+| [**BladeLauncher-2.5.5-armeabi-v7a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.5/BladeLauncher-2.5.5-armeabi-v7a.apk) | `armeabi-v7a` (32-bit ARM) | [v2.5.5](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5) |
+| [**BladeLauncher-2.5.5-x86_64.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.5/BladeLauncher-2.5.5-x86_64.apk) | `x86_64` (emulators / x86 devices) | [v2.5.5](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5) |
 
 - **Minimum Requirements:** Android 8.0 (API 26) or higher.
 - **Distribution:** GitHub Releases only (not distributed on Google Play).
@@ -39,13 +39,15 @@ Compared to standard Android launchers (PojavLauncher / ZalithLauncher / MojoLau
 - **Hardware + Software Auto-Renderer Engine (`DeviceHardwareProfiler` + `AutoRenderer`):** Detects GPU family (`ARM_MALI`, `POWERVR`, `QUALCOMM_ADRENO`), Android/GLES/Vulkan capabilities, and Minecraft version to pick the optimal renderer out of the box — **OpenLTW** for Mali/PowerVR, **Vulkan Zink + Turnip** for 64-bit Adreno, and **NG-GL4ES** for legacy versions (`<= 1.16.5`).
 - **Bundled MobileGlues v2.0.1.1 with Zero-Friction Auto-Config:** Ships verified `CN=MGDev` binaries (`arm64-v8a`, `armeabi-v7a`, `x86_64`) with automatic `<filesDir>/MG/config.json` generation via `MG_DIR_PATH` (no storage permission or manual `/sdcard/MG` setup required) and a built-in **MobileGlues Settings** UI.
 - **Exclusive Blade Launcher Mali `S0015` Fix (Minecraft 26.3+):** Includes a native `glShaderSource` OIT loop unroll patch in `sdl_dlopen_hook.c` that fixes upstream MobileGlues bug `#488` (`S0015: Outputs declared as arrays may only be indexed by a constant integral expression`) on ARM Mali GPUs.
-- **Smart `GameGraphicsAutoTuner`:** Automatically tunes `options.txt` (including `improvedTransparency:false` on Mali, PowerVR, and MobileGlues) without overwriting the user's manual `renderDistance`.
+- **Smart `GameGraphicsAutoTuner`:** Automatically tunes `options.txt` (including `graphicsApiPreference:prefer_opengl` on Minecraft 26.4+ OpenGL renderers and `improvedTransparency:false` on Mali, PowerVR, and MobileGlues) without overwriting the user's manual `renderDistance`.
+- **Minecraft 26.4+ SPIRV-Tools Bypass (`MioLibPatcher` v28):** Patches `PipelineValidator.validateSPIRV` so 26.4.1 boots cleanly without crashing on missing `spvSoftwareVersionString` symbols.
+- **ABI-Safe In-App OTA with Auto-Cleanup:** Filters release assets to `.apk` files, walks `Build.SUPPORTED_ABIS` in order, and deletes the cached update APK automatically after installation completes.
 
 ---
 
-## Features (through v2.5.4)
+## Features (through v2.5.5)
 
-### Minecraft 26.3+ & Multi-GPU Rendering
+### Minecraft 26.4+ & Multi-GPU Rendering
 - **OpenLTW (`libltw.so` with `feat/wvaa`):** Desktop OpenGL 3.2+ Core Profile translation over GLES3 for **ARM Mali** and **PowerVR** GPUs (with SDL3 `libEGL.so` redirect and Desktop GL Core profile binding).
 - **Vulkan Zink + Turnip:** Hardware-accelerated renderer for **64-bit Qualcomm Adreno** GPUs (includes a 32-bit guard so 32-bit ARM devices do not fall into a Turnip black screen).
 - **NG-GL4ES (Krypton Wrapper):** Legacy GLES fallback renderer.
