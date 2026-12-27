@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Changelog — Blade Launcher Releases &amp; Updates</title>
 <meta name="description" content="Release notes, version history, and update log for Blade Launcher (Android Minecraft: Java Edition Launcher).">
-<meta name="keywords" content="Blade Launcher changelog, Blade Launcher releases, Minecraft Java Android updates, Blade Launcher v2.4.7">
+<meta name="keywords" content="Blade Launcher changelog, Blade Launcher releases, Minecraft Java Android updates, Blade Launcher v2.5.5">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://sednium-technologies.github.io/Blade-Launcher/changelog.html">
 <link rel="icon" type="image/webp" href="img/icon.webp">
@@ -44,7 +44,7 @@
       <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="github-badge" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
         <span>GitHub</span>
-        <span class="github-stars">v2.4.7</span>
+        <span class="github-stars">v2.5.5</span>
       </a>
 
       <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
@@ -68,6 +68,69 @@
 </header>
 
 <div class="wrap changelog-layout">
+
+  <div class="cl-entry">
+    <div class="cl-side">
+      <span class="cl-version mono">v2.5.5</span>
+      <span class="cl-date">December 2026</span>
+    </div>
+    <div class="cl-body">
+      <div class="cl-item">
+        <span class="tag tag-added">Added</span>
+        <p>Minecraft 26.4+ support: automatic <code>graphicsApiPreference:prefer_opengl</code> tuning in <code>GameGraphicsAutoTuner</code> for OpenGL translation renderers (<code>OpenLTW</code>, <code>MobileGlues</code>, <code>NG-GL4ES</code>).</p>
+      </div>
+      <div class="cl-item">
+        <span class="tag tag-fixed">Fixed</span>
+        <p>Patched <code>PipelineValidator.validateSPIRV</code> in <code>MioLibPatcher</code> (v28) so Minecraft 26.4.1 boots cleanly without failing on missing <code>spvSoftwareVersionString</code> symbols.</p>
+      </div>
+      <div class="cl-item">
+        <span class="tag tag-added">Added</span>
+        <p>Bundled <strong>MobileGlues v2.0.1.1</strong> with zero-friction <code>MG_DIR_PATH</code> auto-config, built-in Settings dialog, and exclusive native C OIT loop unroll fix for ARM Mali <code>S0015</code> shader errors.</p>
+      </div>
+      <div class="cl-item">
+        <span class="tag tag-changed">Changed</span>
+        <p>Upgraded <code>DeviceHardwareProfiler</code> to a Hardware + Software version-aware decision engine and hardened in-app OTA updater (<code>.apk</code> filtering, full <code>Build.SUPPORTED_ABIS</code> fallback, post-install cache cleanup).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cl-entry">
+    <div class="cl-side">
+      <span class="cl-version mono">v2.5.4</span>
+      <span class="cl-date">December 2026</span>
+    </div>
+    <div class="cl-body">
+      <div class="cl-item">
+        <span class="tag tag-added">Added</span>
+        <p>Integrated OpenLTW (<code>libltw.so</code> with <code>feat/wvaa</code>) for ARM Mali and PowerVR Minecraft 26.3 rendering with SDL3 <code>libEGL.so</code> redirect and Desktop GL 3.2+ Core Profile binding.</p>
+      </div>
+      <div class="cl-item">
+        <span class="tag tag-added">Added</span>
+        <p>Live <code>Auto (Recommended)</code> summary badge, 3-option "Fix Black Screen / Graphics Issues" quick-switcher, and 30-second crash recovery hint.</p>
+      </div>
+      <div class="cl-item">
+        <span class="tag tag-fixed">Fixed</span>
+        <p>PowerVR <code>options.txt</code> sanitization (<code>improvedTransparency:false</code>, <code>graphicsMode:0</code>) while preserving manual render distance.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cl-entry">
+    <div class="cl-side">
+      <span class="cl-version mono">v2.5.3</span>
+      <span class="cl-date">November 2026</span>
+    </div>
+    <div class="cl-body">
+      <div class="cl-item">
+        <span class="tag tag-added">Added</span>
+        <p>Architecture showcase and manual ABI selector in the in-app OTA update dialog with improved 32-bit device detection.</p>
+      </div>
+      <div class="cl-item">
+        <span class="tag tag-fixed">Fixed</span>
+        <p>Auto-registered <code>Internal-25</code> JRE, routed JDK downloads to bundled assets, and fixed portrait text wrapping.</p>
+      </div>
+    </div>
+  </div>
 
   <div class="cl-entry">
     <div class="cl-side">
@@ -138,7 +201,7 @@
     <div class="footer-brand">
       <h3>Blade Launcher</h3>
       <p class="footer-note">
-        An unofficial modified version of ZalithLauncher2, developed and maintained by Sednium under GPLv3.
+        An unofficial modified version of ZalithLauncher2, developed and maintained by Sednium Technologies under GPLv3.
       </p>
     </div>
 
@@ -152,7 +215,7 @@
     <div class="footer-col">
       <h4>Resources</h4>
       <a href="https://github.com/Sednium-Technologies/Blade-Launcher" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
-      <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases" target="_blank" rel="noopener noreferrer">Release Downloads</a>
+      <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5" target="_blank" rel="noopener noreferrer">Release Downloads</a>
     </div>
 
     <div class="footer-col">
@@ -163,7 +226,7 @@
 
   <div class="wrap">
     <div class="footer-bottom">
-      <span>© 2026 Sednium Technologies. Open source under GNU GPLv3.</span>
+      <span>&copy; 2026 Sednium Technologies. Open source under GNU GPLv3.</span>
       <span>Not affiliated with Mojang Studios or Microsoft.</span>
     </div>
   </div>

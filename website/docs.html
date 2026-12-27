@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Documentation — Blade Launcher Technical Guide &amp; Architecture</title>
-<meta name="description" content="Technical documentation for Blade Launcher: OpenJDK 8–26 runtime setup, GL4ES and Vulkan Zink GPU renderers, dual account authentication, and modpack management on Android.">
+<meta name="description" content="Technical documentation for Blade Launcher v2.5.5: OpenJDK 8, 11, 17, 21, 25, and 26 setup, MobileGlues v2.0.1.1, OpenLTW, NG-GL4ES, Vulkan Zink, and ABI-safe OTA updates on Android.">
 <meta name="keywords" content="Blade Launcher documentation, Minecraft Java Android guide, install Forge Android, install Fabric Android, OpenJDK 21 Android setup, Vulkan Zink Minecraft Android">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://sednium-technologies.github.io/Blade-Launcher/docs.html">
@@ -44,7 +44,7 @@
       <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="github-badge" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
         <span>GitHub</span>
-        <span class="github-stars">v2.4.7</span>
+        <span class="github-stars">v2.5.5</span>
       </a>
 
       <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
@@ -70,8 +70,9 @@
 <div class="wrap docs-layout">
   <aside class="docs-toc">
     <span class="toc-label">On this page</span>
-    <a href="#runtimes">Java Runtimes (8–25)</a>
+    <a href="#runtimes">Java Runtimes (8–26)</a>
     <a href="#renderer">Choosing a Renderer</a>
+    <a href="#ota">In-App OTA Updater</a>
     <a href="#accounts">Dual Accounts &amp; Wardrobe</a>
     <a href="#mods">Mods &amp; Modpacks</a>
     <a href="#troubleshoot">Troubleshooting</a>
@@ -81,28 +82,39 @@
   <main class="docs-content">
 
     <section id="runtimes" class="doc-block">
-      <h2>Java Runtimes (8 through 26)</h2>
-      <p>Under <strong>Settings → Java</strong>, Blade Launcher provides on-demand management for Java runtimes: <span class="mono">8</span>, <span class="mono">11</span>, <span class="mono">17</span>, <span class="mono">21</span>, and <span class="mono">26</span>. To keep the APK compact, each OpenJDK runtime is downloaded on demand into an isolated sandbox directory per instance.</p>
+      <h2>Java Runtimes (OpenJDK 8, 11, 17, 21, 25, and 26)</h2>
+      <p>Under <strong>Settings → Java</strong>, Blade Launcher manages isolated OpenJDK runtimes: <span class="mono">8</span>, <span class="mono">11</span>, <span class="mono">17</span>, <span class="mono">21</span>, <span class="mono">25</span>, and <span class="mono">26</span>. Runtimes live in per-instance sandbox directories.</p>
       
       <div class="doc-table">
         <div class="dt-row dt-head"><span>Minecraft Version</span><span>Recommended Runtime</span></div>
-        <div class="dt-row"><span>1.16.5 and earlier</span><span class="mono">Java 8 / Java 11</span></div>
-        <div class="dt-row"><span>1.17 – 1.20.4</span><span class="mono">Java 17</span></div>
-        <div class="dt-row"><span>1.20.5 – 1.21.4</span><span class="mono">Java 21</span></div>
-        <div class="dt-row"><span>Modern builds &amp; 26.2+</span><span class="mono">Java 21 / Java 25 / Java 26</span></div>
+        <div class="dt-row"><span>1.7.2 – 1.16.5</span><span class="mono">OpenJDK 8 / 11</span></div>
+        <div class="dt-row"><span>1.17 – 1.20.4</span><span class="mono">OpenJDK 17</span></div>
+        <div class="dt-row"><span>1.20.5 – 1.21.x</span><span class="mono">OpenJDK 21</span></div>
+        <div class="dt-row"><span>26.x &amp; 26.4.1+</span><span class="mono">OpenJDK 25 LTS / 26</span></div>
       </div>
       <p>Custom JVM launch arguments (such as <span class="mono">-Xms</span>, <span class="mono">-Xmx</span>, and garbage collector parameters) can be configured per-instance.</p>
     </section>
 
     <section id="renderer" class="doc-block">
       <h2>Choosing a renderer</h2>
-      <p>Three rendering backends live under <strong>Settings → Renderer</strong>:</p>
+      <p><strong>Auto (Recommended)</strong> uses <span class="mono">DeviceHardwareProfiler</span> (GPU family, Android/GLES/Vulkan version, and Minecraft version) to select the safest renderer automatically under <strong>Settings → Renderer</strong>:</p>
       <ul class="doc-list" style="padding-left:20px; margin-bottom:16px;">
-        <li style="margin-bottom:8px;"><strong>GL4ES</strong> — The rock-solid default. Translates desktop OpenGL 2.1/3.x to OpenGL ES. Works on virtually all Android hardware, especially Qualcomm Adreno GPUs.</li>
-        <li style="margin-bottom:8px;"><strong>Vulkan Zink</strong> — Modern OpenGL-over-Vulkan implementation. Used automatically for Minecraft 26.2+ on devices with full Vulkan 1.2 drivers.</li>
-        <li style="margin-bottom:8px;"><strong>VirGL</strong> — Virtualized rendering path for specialized device and driver configurations.</li>
+        <li style="margin-bottom:8px;"><strong>MobileGlues (v2.0.1.1)</strong> — Bundled OpenGL 3.2+ to GLES 3 translator with automatic <span class="mono">MG_DIR_PATH</span> config generation, a built-in Settings dialog, and Blade Launcher's native Mali <span class="mono">S0015</span> OIT loop unroll fix.</li>
+        <li style="margin-bottom:8px;"><strong>OpenLTW</strong> — Desktop OpenGL 3.2+ Core Profile translation over GLES3 (with SDL3 <span class="mono">libEGL.so</span> redirect). Great baseline for ARM Mali and PowerVR GPUs on Minecraft 26.3+ / 26.4.1+.</li>
+        <li style="margin-bottom:8px;"><strong>NG-GL4ES</strong> — Legacy GLES translation backend recommended for Minecraft 1.16.5 and older.</li>
+        <li style="margin-bottom:8px;"><strong>Vulkan Zink + Turnip</strong> — Optional hardware-accelerated renderer for 64-bit Qualcomm Adreno GPUs with Vulkan 1.1+.</li>
       </ul>
-      <p>Blade Launcher actively queries device Vulkan capabilities via native JNI and recommends the best option without unexpected automatic overrides.</p>
+      <p>For Minecraft <strong>26.4+ (26.4.1)</strong>, Blade Launcher automatically sets <span class="mono">graphicsApiPreference:prefer_opengl</span> for OpenGL renderers and patches <span class="mono">PipelineValidator.validateSPIRV</span> via <span class="mono">MioLibPatcher</span> (v28) to avoid missing <span class="mono">spvSoftwareVersionString</span> crashes.</p>
+    </section>
+
+    <section id="ota" class="doc-block">
+      <h2>In-App OTA Updater</h2>
+      <p>Blade Launcher checks GitHub Releases directly for updates and handles downloads safely on-device:</p>
+      <ul class="doc-list" style="padding-left:20px; margin-bottom:16px;">
+        <li style="margin-bottom:8px;"><strong>Strict <span class="mono">.apk</span> filtering:</strong> Ignores non-APK release assets automatically.</li>
+        <li style="margin-bottom:8px;"><strong>Full <span class="mono">Build.SUPPORTED_ABIS</span> fallback:</strong> Matches your running architecture first, then walks the ordered ABI list (<span class="mono">arm64-v8a</span> → <span class="mono">armeabi-v7a</span> → <span class="mono">x86_64</span>).</li>
+        <li style="margin-bottom:8px;"><strong>Automatic cache cleanup:</strong> Deletes the cached update APK (~180 MB) after installation completes.</li>
+      </ul>
     </section>
 
     <section id="accounts" class="doc-block">
@@ -131,7 +143,7 @@
       <h2>Troubleshooting</h2>
       <div class="card" style="margin-bottom:16px;">
         <h3>Game closes immediately after launch</h3>
-        <p>Ensure the correct Java version is selected for your Minecraft version (e.g. Java 21 for 1.21.4, Java 8 for 1.12.2). If using Zink renderer on unsupported hardware, switch to GL4ES.</p>
+        <p>Ensure the correct Java version is selected for your Minecraft version (e.g. Java 25 for 26.4.1, Java 21 for 1.21.4, Java 8 for 1.12.2). On Mali or PowerVR GPUs, use <strong>OpenLTW</strong> or <strong>MobileGlues v2.0.1.1</strong>; on legacy versions use <strong>NG-GL4ES</strong>.</p>
       </div>
       <div class="card" style="margin-bottom:16px;">
         <h3>Skin URL rejected as wrong size</h3>
@@ -153,7 +165,7 @@
     <div class="footer-brand">
       <h3>Blade Launcher</h3>
       <p class="footer-note">
-        An unofficial modified version of ZalithLauncher2, developed and maintained by Sednium under GPLv3.
+        An unofficial modified version of ZalithLauncher2, developed and maintained by Sednium Technologies under GPLv3.
       </p>
     </div>
 
@@ -167,7 +179,7 @@
     <div class="footer-col">
       <h4>Resources</h4>
       <a href="https://github.com/Sednium-Technologies/Blade-Launcher" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
-      <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases" target="_blank" rel="noopener noreferrer">Release Downloads</a>
+      <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5" target="_blank" rel="noopener noreferrer">Release Downloads</a>
     </div>
 
     <div class="footer-col">
@@ -178,7 +190,7 @@
 
   <div class="wrap">
     <div class="footer-bottom">
-      <span>© 2026 Sednium Technologies. Open source under GNU GPLv3.</span>
+      <span>&copy; 2026 Sednium Technologies. Open source under GNU GPLv3.</span>
       <span>Not affiliated with Mojang Studios or Microsoft.</span>
     </div>
   </div>

@@ -98,35 +98,35 @@ document.addEventListener('DOMContentLoaded', function () {
   var displayReason = document.getElementById('matcherReason');
 
   var versionData = {
+    '26.4': {
+      title: 'Minecraft 26.4+ (26.4.1 Latest)',
+      java: 'OpenJDK 25 LTS / 26 JRE',
+      renderer: 'MobileGlues v2.0.1.1 / OpenLTW',
+      reason: 'Uses SDL3 (26.3+) with automatic prefer_opengl configuration, PipelineValidator.validateSPIRV compatibility patch (MioLibPatcher v28), and native Mali S0015 OIT shader fix. Vulkan Zink + Turnip is available optionally on 64-bit Adreno.'
+    },
     '1.21.4': {
-      title: 'Minecraft 1.21.4 (Tricky Trials / Modern)',
-      java: 'Java 21 JRE',
-      renderer: 'GL4ES (Default) / Vulkan Zink',
-      reason: 'Minecraft 1.20.5+ strictly mandates Java 21+. On Adreno and modern ARM devices, GL4ES offers the best stability, while devices with full Vulkan 1.2 can leverage Zink for peak frame rates.'
+      title: 'Minecraft 1.21.4 (Modern / Fabric)',
+      java: 'OpenJDK 21 JRE',
+      renderer: 'OpenLTW / MobileGlues v2.0.1.1 / Zink',
+      reason: 'Minecraft 1.20.5+ requires Java 21+. OpenLTW and MobileGlues provide high compatibility on ARM Mali and PowerVR GPUs, while 64-bit Adreno devices can run Vulkan Zink + Turnip.'
     },
     '1.20.4': {
       title: 'Minecraft 1.20.4 (Trails & Tales)',
-      java: 'Java 17 JRE',
-      renderer: 'GL4ES 1.1.6',
-      reason: 'Minecraft 1.17 through 1.20.4 runs natively on Java 17. GL4ES translates OpenGL desktop calls directly to native OpenGL ES with minimal overhead.'
+      java: 'OpenJDK 17 JRE',
+      renderer: 'OpenLTW / NG-GL4ES',
+      reason: 'Minecraft 1.17 through 1.20.4 runs natively on Java 17. OpenLTW or NG-GL4ES translates desktop OpenGL cleanly to OpenGL ES 3 on mobile GPUs.'
     },
     '1.16.5': {
       title: 'Minecraft 1.16.5 (Nether Update)',
-      java: 'Java 8 / Java 11 JRE',
-      renderer: 'GL4ES 1.1.6',
-      reason: 'Legacy Java 8 / 11 provides optimal compatibility for massive 1.16.5 Forge and Fabric modpacks like RLcraft or Create.'
+      java: 'OpenJDK 8 / 11 JRE',
+      renderer: 'NG-GL4ES',
+      reason: 'Legacy Java 8 / 11 with NG-GL4ES provides optimal compatibility for 1.16.5 Forge and Fabric modpacks.'
     },
     '1.12.2': {
-      title: 'Minecraft 1.12.2 (Golden Age of Modding)',
-      java: 'Java 8 JRE',
-      renderer: 'GL4ES 1.1.6',
-      reason: 'Classic 1.12.2 modding requires Java 8. Blade Launcher boots isolated Java 8 runtimes with optimized memory arguments for smooth 60 FPS mobile gameplay.'
-    },
-    '26.2': {
-      title: 'Minecraft 26.2+ (Modern Snapshot / Release)',
-      java: 'Java 21 / 25 / 26 JRE',
-      renderer: 'Vulkan Zink (Auto-suggested)',
-      reason: 'Modern Minecraft snapshots require Java 21+ and modern GLFW cursor input methods. Blade Launcher provides compiled native bridges and automatic Vulkan Zink renderer setup.'
+      title: 'Minecraft 1.12.2 (Classic Modding)',
+      java: 'OpenJDK 8 JRE',
+      renderer: 'NG-GL4ES',
+      reason: 'Classic 1.12.2 modding requires Java 8. Blade Launcher boots isolated OpenJDK 8 runtimes with NG-GL4ES for smooth 60 FPS mobile gameplay.'
     }
   };
 
