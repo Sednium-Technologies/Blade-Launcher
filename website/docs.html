@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Documentation — Blade Launcher v2.5.5</title>
-<meta name="description" content="Technical documentation for Blade Launcher v2.5.5: OpenJDK 8, 11, 17, 21, 25, and 26, MobileGlues v2.0.1.1, OpenLTW, NG-GL4ES, Vulkan Zink, and ABI-safe OTA updates.">
+<title>Documentation — Blade Launcher v2.5.6</title>
+<meta name="description" content="Technical documentation for Blade Launcher v2.5.6: In-App File Manager, OpenJDK 8, 11, 17, 21, 25, and 26, MobileGlues v2.0.1.1, OpenLTW, NG-GL4ES, Vulkan Zink, and ABI-safe OTA updates.">
 <link rel="canonical" href="https://blade-launcher.sednium.com/docs.html">
 <link rel="icon" type="image/webp" href="img/icon.webp">
 <link rel="stylesheet" href="styles.css">
@@ -25,14 +25,14 @@
       <a href="index.html#screenshots">Screenshots</a>
       <a href="docs.html" class="active">Docs</a>
       <a href="changelog.html">Changelog</a>
-      <a href="index.html#download" class="nav-cta">Download v2.5.5</a>
+      <a href="index.html#download" class="nav-cta">Download v2.5.6</a>
     </div>
 
     <div class="nav-actions">
       <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="github-badge" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
         <span>GitHub</span>
-        <span class="github-ver">v2.5.5</span>
+        <span class="github-ver">v2.5.6</span>
       </a>
 
       <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark/light theme">
@@ -61,6 +61,7 @@
     <a href="#runtimes" class="active">Java Runtimes</a>
     <a href="#renderer">GPU Renderers</a>
     <a href="#mc264">Minecraft 26.4.1+ Fixes</a>
+    <a href="#filemanager">In-App File Manager</a>
     <a href="#ota">In-App OTA Updater</a>
     <a href="#accounts">Accounts &amp; Wardrobe</a>
     <a href="#troubleshoot">Troubleshooting</a>
@@ -74,6 +75,7 @@
         <a href="#runtimes">Java Runtimes (8, 11, 17, 21, 25, 26)</a>
         <a href="#renderer">GPU Renderers</a>
         <a href="#mc264">Minecraft 26.4.1+ Fixes</a>
+        <a href="#filemanager">In-App File Manager</a>
         <a href="#ota">In-App OTA Updater</a>
         <a href="#accounts">Accounts &amp; Wardrobe</a>
         <a href="#troubleshoot">Troubleshooting</a>
@@ -132,6 +134,16 @@
         <li><strong>Automatic <code>prefer_opengl</code>:</strong> <code>GameGraphicsAutoTuner</code> writes <code>graphicsApiPreference:prefer_opengl</code> for OpenGL translation renderers so 26.4+ never boots into an unsupported Vulkan default.</li>
         <li><strong>SPIRV-Tools Bypass:</strong> <code>MioLibPatcher</code> (v28) patches <code>PipelineValidator.validateSPIRV</code> to prevent missing <code>spvSoftwareVersionString</code> crashes.</li>
         <li><strong>Mali <code>S0015</code> Fix:</strong> Native <code>glShaderSource</code> OIT loop unroll patch fixes upstream MobileGlues bug <code>#488</code> on ARM Mali GPUs.</li>
+      </ul>
+    </section>
+
+    <section id="filemanager" class="doc-block">
+      <h2>In-App File Manager (v2.5.6)</h2>
+      <ul class="doc-list">
+        <li><strong>Native Material 3 browser:</strong> Replaces the Android system Files redirect with interactive breadcrumbs, quick-jump chips (<code>Game Dir</code>, <code>mods</code>, <code>saves</code>, <code>resourcepacks</code>, <code>shaderpacks</code>, <code>config</code>, <code>logs</code>), sorting, hidden-files toggle, and live search.</li>
+        <li><strong>Drag &amp; Drop:</strong> Long-press any item (or multi-selection) to drop into folders or breadcrumb pills with an Undo snackbar, or drop files from another app in split-screen mode.</li>
+        <li><strong>Full file &amp; archive operations:</strong> Copy/Cut/Paste with conflict resolution (Replace / Keep Both / Skip), Rename, Delete, <code>.zip</code> compress, <code>.zip</code>/<code>.mrpack</code> extract with zip-slip protection, SAF Import, Share, and Properties.</li>
+        <li><strong>Built-in text &amp; log editor:</strong> Edit <code>options.txt</code> and configs or read huge logs safely with search-in-file, wrap toggle, Copy All, and read-only tailing.</li>
       </ul>
     </section>
 
@@ -195,7 +207,7 @@
       <div class="footer-col">
         <h4>Resources</h4>
         <a href="https://github.com/Sednium-Technologies/Blade-Launcher" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
-        <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5" target="_blank" rel="noopener noreferrer">Release v2.5.5</a>
+        <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6" target="_blank" rel="noopener noreferrer">Release v2.5.6</a>
       </div>
       <div class="footer-col">
         <h4>Legal</h4>

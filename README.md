@@ -5,13 +5,13 @@
 **Android Launcher for Minecraft: Java Edition (including 26.4+)**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20%28API%2026%2B%29-EA580C?style=for-the-badge&logo=android)](https://developer.android.com)
-[![Release](https://img.shields.io/badge/Release-v2.5.5-EA580C?style=for-the-badge&logo=github)](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5)
+[![Release](https://img.shields.io/badge/Release-v2.5.6-EA580C?style=for-the-badge&logo=github)](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7F52FF?style=for-the-badge&logo=kotlin)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3-4285F4?style=for-the-badge&logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
 [![Java Runtimes](https://img.shields.io/badge/Java-8%20%7C%2017%20%7C%2021%20%7C%2025%20LTS-ED8B00?style=for-the-badge&logo=openjdk)](https://openjdk.org)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 
-*Portrait-first Material 3 launcher with OpenLTW (Mali/PowerVR), Vulkan Zink + Turnip (64-bit Adreno), built-in JRE 8/17/21/25 LTS, HD skin & cape import, docked in-game chat, and OTA updates.*
+*Portrait-first Material 3 launcher with OpenLTW (Mali/PowerVR), Vulkan Zink + Turnip (64-bit Adreno), built-in JRE 8/17/21/25 LTS, In-App File Manager with drag-and-drop, HD skin & cape import, docked in-game chat, and OTA updates.*
 
 </div>
 
@@ -23,9 +23,9 @@ Signed split-ABI APKs are distributed exclusively via GitHub Releases:
 
 | Asset | Architecture | Release |
 |---|---|---|
-| [**BladeLauncher-2.5.5-arm64-v8a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.5/BladeLauncher-2.5.5-arm64-v8a.apk) | `arm64-v8a` (64-bit ARM, recommended) | [v2.5.5](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5) |
-| [**BladeLauncher-2.5.5-armeabi-v7a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.5/BladeLauncher-2.5.5-armeabi-v7a.apk) | `armeabi-v7a` (32-bit ARM) | [v2.5.5](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5) |
-| [**BladeLauncher-2.5.5-x86_64.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.5/BladeLauncher-2.5.5-x86_64.apk) | `x86_64` (emulators / x86 devices) | [v2.5.5](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.5) |
+| [**BladeLauncher-2.5.6-arm64-v8a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-arm64-v8a.apk) | `arm64-v8a` (64-bit ARM, recommended) | [v2.5.6](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6) |
+| [**BladeLauncher-2.5.6-armeabi-v7a.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-armeabi-v7a.apk) | `armeabi-v7a` (32-bit ARM) | [v2.5.6](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6) |
+| [**BladeLauncher-2.5.6-x86_64.apk**](https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-x86_64.apk) | `x86_64` (emulators / x86 devices) | [v2.5.6](https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6) |
 
 - **Minimum Requirements:** Android 8.0 (API 26) or higher.
 - **Distribution:** GitHub Releases only (not distributed on Google Play).
@@ -45,7 +45,13 @@ Compared to standard Android launchers (PojavLauncher / ZalithLauncher / MojoLau
 
 ---
 
-## Features (through v2.5.5)
+## Features (through v2.5.6)
+
+### Built-In In-App File Manager (`v2.5.6`, `feat/in-app-file-manager`)
+- **Native Material 3 File Browser:** Replaces the Android system Files redirect with interactive breadcrumb navigation, quick-jump chips (`Game Dir`, `mods`, `saves`, `resourcepacks`, `shaderpacks`, `config`, `logs`), sorting, hidden-files toggle, and live search.
+- **Drag & Drop:** In-app long-press drag-and-drop onto folders and breadcrumb pills (with Undo snackbar) plus Android split-screen external drop support.
+- **Full File & Archive Operations:** Multi-select, Copy/Cut/Paste with conflict resolution (`Replace` / `Keep Both` / `Skip`), Rename, Delete, `.zip` compress & `.zip`/`.mrpack` extract (with zip-slip protection), SAF Import, Share, and Properties.
+- **Built-In Text & Log Editor:** Monospace viewer/editor for `options.txt`, JSON/TOML configs, and `latest_game.log` with search-in-file, wrap toggle, Copy All, and safe tailing for large logs.
 
 ### Minecraft 26.4+ & Multi-GPU Rendering
 - **OpenLTW (`libltw.so` with `feat/wvaa`):** Desktop OpenGL 3.2+ Core Profile translation over GLES3 for **ARM Mali** and **PowerVR** GPUs (with SDL3 `libEGL.so` redirect and Desktop GL Core profile binding).
