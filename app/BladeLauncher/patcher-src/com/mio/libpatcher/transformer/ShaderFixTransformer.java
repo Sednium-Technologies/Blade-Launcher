@@ -16,7 +16,8 @@ public class ShaderFixTransformer implements BaseTransformer {
         "com.mojang.renderpearl.backend.opengl.GlBackend",
         "com.mojang.renderpearl.backend.opengl.GlPipelineRecompiler",
         "com.mojang.renderpearl.api.device.DeviceLimits",
-        "com.mojang.renderpearl.backend.opengl.GlStateManager"
+        "com.mojang.renderpearl.backend.opengl.GlStateManager",
+        "com.mojang.renderpearl.frontend.shaders.PipelineValidator"
     );
 
     @Override
@@ -314,6 +315,18 @@ public class ShaderFixTransformer implements BaseTransformer {
                 }
             }
             LogUtil.info("ShaderFixTransformer: Patched GlStateManager indexed colorMask/blend to non-indexed GL33C");
+        } else if (name.equals("com.mojang.renderpearl.frontend.shaders.PipelineValidator")) {
+            for (CtMethod method : ctClass.getDeclaredMethods("validateSPIRV")) {
+                String retType = method.getReturnType().getName();
+                if ("boolean".equals(retType)) {
+                    method.setBody("{ return true; }");
+                } else if ("void".equals(retType)) {
+                    method.setBody("{ return; }");
+                } else {
+                    method.setBody("{ return null; }");
+                }
+                LogUtil.info("ShaderFixTransformer: Patched PipelineValidator.validateSPIRV (" + retType + ") to skip missing spvSoftwareVersionString");
+            }
         }
     }
 }

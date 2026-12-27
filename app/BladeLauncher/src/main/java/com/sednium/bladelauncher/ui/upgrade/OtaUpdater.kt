@@ -25,6 +25,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.annotation.Keep
 import androidx.core.content.FileProvider
+import com.sednium.bladelauncher.BuildConfig
 import com.sednium.bladelauncher.path.DOWNLOAD_OKHTTP_CLIENT
 import com.sednium.bladelauncher.upgrade.RemoteData
 import com.sednium.bladelauncher.utils.device.Architecture
@@ -52,11 +53,39 @@ sealed interface OtaDownloadState {
 }
 
 object OtaUpdater {
+    private const val PREFS_NAME = "ota_updater"
+    private const val KEY_TARGET_VERSION_CODE = "last_ota_target_version_code"
 
     fun getOtaApkFile(context: Context): File {
         val otaDir = File(context.cacheDir, "ota")
         if (!otaDir.exists()) otaDir.mkdirs()
         return File(otaDir, "BladeLauncher-update.apk")
+    }
+
+    fun recordTargetVersionCode(context: Context, versionCode: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_TARGET_VERSION_CODE, versionCode)
+            .apply()
+    }
+
+    /**
+     * Deletes the cached OTA APK only after the update has been installed
+     * (`BuildConfig.VERSION_CODE >= last_ota_target_version_code`) or when no
+     * pending target version is recorded, so an un-installed download isn't wiped
+     * if the user backgrounds the app before tapping Install.
+     */
+    fun cleanupDownloadedApk(context: Context) {
+        val apkFile = File(File(context.cacheDir, "ota"), "BladeLauncher-update.apk")
+        if (!apkFile.exists()) return
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val targetCode = prefs.getInt(KEY_TARGET_VERSION_CODE, 0)
+        if (targetCode == 0 || BuildConfig.VERSION_CODE >= targetCode) {
+            runCatching { apkFile.delete() }
+            if (targetCode != 0) {
+                prefs.edit().remove(KEY_TARGET_VERSION_CODE).apply()
+            }
+        }
     }
 
     fun getArchLabel(arch: RemoteData.RemoteFile.Arch): String = when (arch) {
@@ -80,20 +109,43 @@ object OtaUpdater {
         }
     }
 
+    private fun abiStringToArch(abi: String): RemoteData.RemoteFile.Arch? {
+        val normalized = abi.trim().lowercase()
+        return when {
+            normalized.startsWith("arm64") || normalized.contains("aarch64") -> RemoteData.RemoteFile.Arch.ARM64
+            normalized.startsWith("armeabi") || normalized == "arm" -> RemoteData.RemoteFile.Arch.ARM
+            normalized == "x86_64" -> RemoteData.RemoteFile.Arch.X86_64
+            normalized == "x86" -> RemoteData.RemoteFile.Arch.X86
+            else -> null
+        }
+    }
+
     fun resolveTargetApk(data: RemoteData): RemoteData.RemoteFile? {
+        val apkFiles = data.files.filter { it.fileName.endsWith(".apk", ignoreCase = true) }
+        if (apkFiles.isEmpty()) return null
+
         val recommendedArch = runCatching { Architecture.getRecommendedArch() }.getOrElse {
             Architecture.getDeviceArchitecture()
         }
-        val targetArch = when (recommendedArch) {
+        val primaryArch = when (recommendedArch) {
             Architecture.ARCH_ARM64 -> RemoteData.RemoteFile.Arch.ARM64
             Architecture.ARCH_ARM -> RemoteData.RemoteFile.Arch.ARM
             Architecture.ARCH_X86_64 -> RemoteData.RemoteFile.Arch.X86_64
             Architecture.ARCH_X86 -> RemoteData.RemoteFile.Arch.X86
-            else -> RemoteData.RemoteFile.Arch.ALL
+            else -> null
         }
-        return data.files.find { it.arch == targetArch }
-            ?: data.files.find { it.arch == RemoteData.RemoteFile.Arch.ALL }
-            ?: data.files.firstOrNull()
+        if (primaryArch != null) {
+            apkFiles.find { it.arch == primaryArch }?.let { return it }
+        }
+
+        // Walk full ordered Build.SUPPORTED_ABIS list (e.g. arm64-v8a -> armeabi-v7a fallback).
+        val supportedAbis = runCatching { Build.SUPPORTED_ABIS }.getOrNull().orEmpty()
+        for (abi in supportedAbis) {
+            val mapped = abiStringToArch(abi) ?: continue
+            apkFiles.find { it.arch == mapped }?.let { return it }
+        }
+
+        return apkFiles.find { it.arch == RemoteData.RemoteFile.Arch.ALL }
     }
 
     suspend fun downloadApk(

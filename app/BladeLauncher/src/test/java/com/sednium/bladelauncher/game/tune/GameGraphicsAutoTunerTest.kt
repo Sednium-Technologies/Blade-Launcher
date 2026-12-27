@@ -240,6 +240,74 @@ class GameGraphicsAutoTunerTest {
     }
 
     @Test
+    fun test264FreshInstallSetsPreferOpenGlForOpenGlRenderers() {
+        val ltwDir = tempFolder.newFolder("mc_264_ltw")
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.ARM_MALI)
+        GameGraphicsAutoTuner.tuneSettings(ltwDir, minecraftVersion = "26.4", rendererId = "opengles3_ltw")
+        assertTrue(File(ltwDir, "options.txt").readText().contains("graphicsApiPreference:prefer_opengl"))
+
+        val mgDir = tempFolder.newFolder("mc_264_mg")
+        GameGraphicsAutoTuner.tuneSettings(mgDir, minecraftVersion = "26.4-snapshot-1", rendererId = "opengles3_mobileglues")
+        assertTrue(File(mgDir, "options.txt").readText().contains("graphicsApiPreference:prefer_opengl"))
+    }
+
+    @Test
+    fun test264RewritesGraphicsApiPreferenceAndPreservesOtherSettings() {
+        val optionsFile = File(gameDir, "options.txt")
+        optionsFile.writeText(
+            """
+            fov:0.5
+            renderDistance:12
+            graphicsApiPreference:prefer_vulkan
+            key_key.jump:key.keyboard.space
+            """.trimIndent()
+        )
+
+        GameGraphicsAutoTuner.tuneSettings(gameDir, minecraftVersion = "26.4-rc1", rendererId = "opengles3_ltw")
+        val content = optionsFile.readText()
+        assertTrue(content.contains("graphicsApiPreference:prefer_opengl"))
+        assertFalse(content.contains("graphicsApiPreference:prefer_vulkan"))
+        assertTrue(content.contains("fov:0.5"))
+        assertTrue(content.contains("renderDistance:12"))
+        assertTrue(content.contains("key_key.jump:key.keyboard.space"))
+
+        optionsFile.writeText("fov:0.25\ngraphicsApiPreference:default\n")
+        GameGraphicsAutoTuner.tuneSettings(gameDir, minecraftVersion = "27.0", rendererId = "opengles3_mobileglues")
+        val content2 = optionsFile.readText()
+        assertTrue(content2.contains("graphicsApiPreference:prefer_opengl"))
+        assertFalse(content2.contains("graphicsApiPreference:default"))
+        assertTrue(content2.contains("fov:0.25"))
+    }
+
+    @Test
+    fun test264RewritesLegacyGraphicsApiKey() {
+        val optionsFile = File(gameDir, "options.txt")
+        optionsFile.writeText(
+            """
+            renderDistance:8
+            graphicsApi:default
+            """.trimIndent()
+        )
+
+        GameGraphicsAutoTuner.tuneSettings(gameDir, minecraftVersion = "26.4", rendererId = "opengles2")
+        val content = optionsFile.readText()
+        assertTrue(content.contains("graphicsApi:prefer_opengl"))
+        assertFalse(content.contains("graphicsApi:default"))
+        assertTrue(content.contains("renderDistance:8"))
+    }
+
+    @Test
+    fun test263AndOlderDoNotInjectGraphicsApiPreference() {
+        val dir263 = tempFolder.newFolder("mc_263")
+        GameGraphicsAutoTuner.tuneSettings(dir263, minecraftVersion = "26.3", rendererId = "opengles3_ltw")
+        assertFalse(File(dir263, "options.txt").readText().contains("graphicsApiPreference"))
+
+        val dir121 = tempFolder.newFolder("mc_1214")
+        GameGraphicsAutoTuner.tuneSettings(dir121, minecraftVersion = "1.21.4", rendererId = "opengles3_mobileglues")
+        assertFalse(File(dir121, "options.txt").readText().contains("graphicsApiPreference"))
+    }
+
+    @Test
     fun testNonExistentConfigDirDoesNotCrash() {
         val nonExistentDir = File(gameDir, "does_not_exist")
         // Should not throw any exception

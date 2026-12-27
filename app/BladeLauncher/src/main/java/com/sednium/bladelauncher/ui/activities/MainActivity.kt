@@ -195,6 +195,7 @@ class MainActivity : BaseAppCompatActivity() {
 
         // Ensure bundled runtimes (Internal-8/17/21/25) are extracted and available on disk
         lifecycleScope.launch(Dispatchers.IO) {
+            OtaUpdater.cleanupDownloadedApk(this@MainActivity)
             RuntimesManager.ensureBundledRuntimes(this@MainActivity)
         }
 

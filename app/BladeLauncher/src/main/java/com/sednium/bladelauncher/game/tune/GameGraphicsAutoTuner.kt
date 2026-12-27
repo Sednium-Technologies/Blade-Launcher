@@ -28,16 +28,29 @@ import java.io.File
 object GameGraphicsAutoTuner {
     private const val TAG = "GraphicsAutoTuner"
 
-    fun tuneSettings(gameDir: File) {
+    @JvmOverloads
+    fun tuneSettings(
+        gameDir: File,
+        minecraftVersion: String? = null,
+        rendererId: String? = null
+    ) {
         runCatching {
             val optionsFile = File(gameDir, "options.txt")
+            val effectiveRendererId = rendererId ?: if (Renderers.isCurrentRendererValid()) {
+                Renderers.getCurrentRenderer().getRendererId()
+            } else {
+                null
+            }
             val gpuFamily = DeviceHardwareProfiler.getGpuFamily()
             val isPowerVr = gpuFamily == GpuFamily.POWERVR
             val isMali = gpuFamily == GpuFamily.ARM_MALI
-            val isMobileGlues = Renderers.isCurrentRendererValid() &&
-                Renderers.getCurrentRenderer() is MobileGluesRenderer
+            val isMobileGlues = effectiveRendererId == MobileGluesRenderer.getRendererId() ||
+                (Renderers.isCurrentRendererValid() && Renderers.getCurrentRenderer() is MobileGluesRenderer)
             // 26.3 OIT shaders fail on Mali/PowerVR GLES compilers (e.g. S0015 indexed output arrays).
             val disableImprovedTransparency = isPowerVr || isMali || isMobileGlues
+            // 26.4+ defaults to Vulkan/SPIR-V unless graphicsApiPreference is set to prefer_opengl.
+            val forcePreferOpenGl = isMinecraft26_4OrNewer(minecraftVersion) &&
+                isOpenGlTranslationRenderer(effectiveRendererId)
             if (optionsFile.exists()) {
                 var content = optionsFile.readText()
                 var modified = false
@@ -100,6 +113,31 @@ object GameGraphicsAutoTuner {
                     modified = true
                 }
 
+                if (forcePreferOpenGl) {
+                    val prefRegex = Regex("""^graphicsApiPreference:[^\r\n]*""", RegexOption.MULTILINE)
+                    val legacyRegex = Regex("""^graphicsApi:[^\r\n]*""", RegexOption.MULTILINE)
+                    when {
+                        prefRegex.containsMatchIn(content) -> {
+                            val updated = prefRegex.replace(content, "graphicsApiPreference:prefer_opengl")
+                            if (updated != content) {
+                                content = updated
+                                modified = true
+                            }
+                        }
+                        legacyRegex.containsMatchIn(content) -> {
+                            val updated = legacyRegex.replace(content, "graphicsApi:prefer_opengl")
+                            if (updated != content) {
+                                content = updated
+                                modified = true
+                            }
+                        }
+                        else -> {
+                            content = appendOption(content, "graphicsApiPreference:prefer_opengl")
+                            modified = true
+                        }
+                    }
+                }
+
                 // If renderDistance is not specified, auto-tune based on hardware profiler.
                 // If it is already present, preserve the user's manual choice.
                 if (!content.contains("renderDistance:")) {
@@ -129,6 +167,9 @@ object GameGraphicsAutoTuner {
                     if (isPowerVr) {
                         appendLine("graphicsMode:0")
                     }
+                    if (forcePreferOpenGl) {
+                        appendLine("graphicsApiPreference:prefer_opengl")
+                    }
                 }
                 optionsFile.writeText(baseOptions)
                 Logger.info(TAG, "Created options.txt with initial optimal renderDistance and safe mobile settings")
@@ -147,6 +188,22 @@ object GameGraphicsAutoTuner {
         }.onFailure {
             Logger.warning(TAG, "Auto-tuning skipped: ${it.message}")
         }
+    }
+
+    internal fun isMinecraft26_4OrNewer(minecraftVersion: String?): Boolean {
+        val raw = minecraftVersion?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        val match = Regex("""^(\d+)\.(\d+)(?:\.(\d+))?""").find(raw) ?: return false
+        val major = match.groupValues[1].toIntOrNull() ?: return false
+        val minor = match.groupValues[2].toIntOrNull() ?: return false
+        return major > 26 || (major == 26 && minor >= 4)
+    }
+
+    internal fun isOpenGlTranslationRenderer(rendererId: String?): Boolean {
+        val id = rendererId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
+        return id.startsWith("opengles") ||
+            id.contains("gl4es") ||
+            id.contains("ltw") ||
+            id.contains("mobileglues")
     }
 
     private fun appendOption(content: String, line: String): String {

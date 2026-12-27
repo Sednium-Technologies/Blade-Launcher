@@ -60,7 +60,9 @@ data class GithubReleaseApi(
             ?: version.filter { it.isDigit() }.toIntOrNull()
             ?: 0
 
-        val files = assets.map { asset ->
+        val files = assets
+            .filter { it.name.endsWith(".apk", ignoreCase = true) }
+            .map { asset ->
             val arch = when {
                 asset.name.contains("arm64", ignoreCase = true) -> RemoteData.RemoteFile.Arch.ARM64
                 asset.name.contains("armeabi", ignoreCase = true) || asset.name.contains("arm", ignoreCase = true) -> RemoteData.RemoteFile.Arch.ARM

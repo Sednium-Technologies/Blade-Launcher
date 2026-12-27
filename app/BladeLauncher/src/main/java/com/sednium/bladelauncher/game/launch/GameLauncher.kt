@@ -127,7 +127,11 @@ class GameLauncher(
             javaRuntime = javaRuntime,
         )
 
-        GameGraphicsAutoTuner.tuneSettings(version.getGameDir())
+        GameGraphicsAutoTuner.tuneSettings(
+            gameDir = version.getGameDir(),
+            minecraftVersion = version.getVersionInfo()?.minecraftVersion,
+            rendererId = if (Renderers.isCurrentRendererValid()) Renderers.getCurrentRenderer().getRendererId() else null
+        )
 
         return launchGame(
             screenSize = screenSize,
