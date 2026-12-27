@@ -71,7 +71,6 @@ import com.sednium.bladelauncher.ui.screens.content.elements.RenameVersionDialog
 import com.sednium.bladelauncher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.sednium.bladelauncher.ui.screens.content.versions.layouts.VersionOverviewItem
 import com.sednium.bladelauncher.utils.file.ensureDirectory
-import com.sednium.bladelauncher.utils.file.shareFile
 import com.sednium.bladelauncher.utils.image.isImageFile
 import com.sednium.bladelauncher.utils.logging.Logger
 import com.sednium.bladelauncher.utils.string.getMessageOrToString
@@ -89,6 +88,7 @@ fun VersionOverViewScreen(
     versionsScreenKey: TitledNavKey?,
     backToMainScreen: () -> Unit,
     onExport: () -> Unit,
+    onOpenFolder: (folder: File, rootDir: File) -> Unit,
     eventViewModel: EventViewModel,
     version: Version,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
@@ -190,14 +190,7 @@ fun VersionOverViewScreen(
                             )
                             return@VersionQuickActions
                         }
-                        shareFile(context, folder) {
-                            submitError(
-                                ErrorViewModel.ThrowableMessage(
-                                    title = context.getString(R.string.generic_error),
-                                    message = context.getString(R.string.versions_overview_cant_share_folder_message)
-                                )
-                            )
-                        }
+                        onOpenFolder(folder, version.getGameDir())
                     }
                 )
             }
