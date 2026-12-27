@@ -98,6 +98,7 @@ import com.sednium.bladelauncher.ui.screens.content.versions.UpdateLoaderScreen
 import com.sednium.bladelauncher.ui.screens.content.versions.VersionConfigScreen
 import com.sednium.bladelauncher.ui.screens.content.versions.VersionOverViewScreen
 import com.sednium.bladelauncher.ui.screens.navigateOnce
+import com.sednium.bladelauncher.ui.screens.navigateTo
 import com.sednium.bladelauncher.ui.screens.onBack
 import com.sednium.bladelauncher.ui.screens.rememberTransitionSpec
 import com.sednium.bladelauncher.ui.theme.showThemed
@@ -342,6 +343,15 @@ private fun NavigationUI(
                         versionsScreenKey = versionsScreenKey,
                         backToMainScreen = backToMainScreen,
                         onExport = onExport,
+                        onOpenFolder = { folder, rootDir ->
+                            backScreenViewModel.mainScreen.backStack.navigateTo(
+                                screenKey = NormalNavKey.FileManager(
+                                    initialPath = folder.absolutePath,
+                                    rootPath = rootDir.absolutePath
+                                ),
+                                useClassEquality = true
+                            )
+                        },
                         version = version,
                         eventViewModel = eventViewModel,
                         submitError = submitError

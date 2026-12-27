@@ -97,6 +97,7 @@ import com.sednium.bladelauncher.ui.screens.TitledNavKey
 import com.sednium.bladelauncher.ui.screens.content.AccountManageScreen
 import com.sednium.bladelauncher.ui.screens.content.DownloadScreen
 import com.sednium.bladelauncher.ui.screens.content.FileSelectorScreen
+import com.sednium.bladelauncher.ui.filemanager.FileManagerScreen
 import com.sednium.bladelauncher.ui.screens.content.HomePageEditorScreen
 import com.sednium.bladelauncher.ui.screens.content.LauncherScreen
 import com.sednium.bladelauncher.ui.screens.content.LicenseScreen
@@ -643,6 +644,15 @@ private fun NavigationUI(
                     LogViewScreen(
                         key = key,
                         backStackViewModel = screenBackStackModel,
+                    )
+                }
+                entry<NormalNavKey.FileManager> { key ->
+                    FileManagerScreen(
+                        key = key,
+                        backStackViewModel = screenBackStackModel,
+                        onBack = {
+                            backStack.removeLastOrNull()
+                        }
                     )
                 }
             }

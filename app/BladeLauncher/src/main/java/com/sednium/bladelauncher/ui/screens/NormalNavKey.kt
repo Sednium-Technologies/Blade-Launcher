@@ -78,6 +78,14 @@ sealed interface NormalNavKey : TitledNavKey {
         override val title: Int = R.string.versions_overview_log
     }
 
+    /** In-App File Manager */
+    @Serializable data class FileManager(
+        val initialPath: String,
+        val rootPath: String
+    ) : NormalNavKey {
+        override val title: Int = R.string.files_browse_folder
+    }
+
     /** 设置嵌套子屏幕 */
     sealed interface Settings : NormalNavKey {
         /** 渲染器设置屏幕 */
