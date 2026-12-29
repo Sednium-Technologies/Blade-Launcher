@@ -55,81 +55,61 @@ object GameGraphicsAutoTuner {
                 var content = optionsFile.readText()
                 var modified = false
 
-                if (content.contains("ao:false")) {
-                    content = content.replace("ao:false", "ao:true")
-                    modified = true
+                fun replaceLineMatch(pattern: Regex, replacement: String) {
+                    val updated = pattern.replace(content, replacement)
+                    if (updated != content) {
+                        content = updated
+                        modified = true
+                    }
                 }
-                if (content.contains("cutoutLeaves:false")) {
-                    content = content.replace("cutoutLeaves:false", "cutoutLeaves:true")
-                    modified = true
-                }
+
+                replaceLineMatch(Regex("""^ao:false(?=\r?$)""", RegexOption.MULTILINE), "ao:true")
+                replaceLineMatch(Regex("""^cutoutLeaves:false(?=\r?$)""", RegexOption.MULTILINE), "cutoutLeaves:true")
                 // Critical stability fix for mobile GPUs / GLES3 translation layers:
                 // Mipmaps > 0 cause texture atlas generation failures and black screens after the Mojang splash on mobile GPUs.
                 // Ensure mipmaps are disabled (0) and fullscreen is false to guarantee stable rendering.
-                if (content.contains("mipmapLevels:4") || content.contains("mipmapLevels:3") || content.contains("mipmapLevels:2") || content.contains("mipmapLevels:1")) {
-                    content = content.replace(Regex("mipmapLevels:[1-4]"), "mipmapLevels:0")
-                    modified = true
-                }
-                if (content.contains("fullscreen:true")) {
-                    content = content.replace("fullscreen:true", "fullscreen:false")
-                    modified = true
-                }
+                replaceLineMatch(Regex("""^mipmapLevels:[1-4](?=\r?$)""", RegexOption.MULTILINE), "mipmapLevels:0")
+                replaceLineMatch(Regex("""^fullscreen:true(?=\r?$)""", RegexOption.MULTILINE), "fullscreen:false")
+
+                val improvedTransparencyKey = Regex("""^improvedTransparency:""", RegexOption.MULTILINE)
                 if (disableImprovedTransparency) {
-                    if (content.contains("improvedTransparency:true")) {
-                        content = content.replace("improvedTransparency:true", "improvedTransparency:false")
-                        modified = true
-                    } else if (!content.contains("improvedTransparency:")) {
+                    if (Regex("""^improvedTransparency:true(?=\r?$)""", RegexOption.MULTILINE).containsMatchIn(content)) {
+                        replaceLineMatch(Regex("""^improvedTransparency:true(?=\r?$)""", RegexOption.MULTILINE), "improvedTransparency:false")
+                    } else if (!improvedTransparencyKey.containsMatchIn(content)) {
                         content = appendOption(content, "improvedTransparency:false")
                         modified = true
                     }
                 }
                 if (isPowerVr) {
-                    if (Regex("graphicsMode:[12]").containsMatchIn(content)) {
-                        content = content.replace(Regex("graphicsMode:[12]"), "graphicsMode:0")
-                        modified = true
-                    } else if (!content.contains("graphicsMode:")) {
+                    val graphicsModeKey = Regex("""^graphicsMode:""", RegexOption.MULTILINE)
+                    if (Regex("""^graphicsMode:[12](?=\r?$)""", RegexOption.MULTILINE).containsMatchIn(content)) {
+                        replaceLineMatch(Regex("""^graphicsMode:[12](?=\r?$)""", RegexOption.MULTILINE), "graphicsMode:0")
+                    } else if (!graphicsModeKey.containsMatchIn(content)) {
                         content = appendOption(content, "graphicsMode:0")
                         modified = true
                     }
-                    if (!content.contains("mipmapLevels:")) {
+                    if (!Regex("""^mipmapLevels:""", RegexOption.MULTILINE).containsMatchIn(content)) {
                         content = appendOption(content, "mipmapLevels:0")
                         modified = true
                     }
-                    if (!content.contains("fullscreen:")) {
+                    if (!Regex("""^fullscreen:""", RegexOption.MULTILINE).containsMatchIn(content)) {
                         content = appendOption(content, "fullscreen:false")
                         modified = true
                     }
                 }
-                if (content.contains("graphicsPreset:\"custom\"") || content.contains("graphicsPreset:\"fast\"")) {
-                    content = content.replace("graphicsPreset:\"custom\"", "graphicsPreset:\"fancy\"")
-                        .replace("graphicsPreset:\"fast\"", "graphicsPreset:\"fancy\"")
-                    modified = true
-                }
-                if (content.contains("renderClouds:\"false\"")) {
-                    content = content.replace("renderClouds:\"false\"", "renderClouds:\"true\"")
-                    modified = true
-                } else if (content.contains("renderClouds:false")) {
-                    content = content.replace("renderClouds:false", "renderClouds:true")
-                    modified = true
-                }
+                replaceLineMatch(Regex("""^graphicsPreset:"(?:custom|fast)"(?=\r?$)""", RegexOption.MULTILINE), "graphicsPreset:\"fancy\"")
+                replaceLineMatch(Regex("""^renderClouds:"false"(?=\r?$)""", RegexOption.MULTILINE), "renderClouds:\"true\"")
+                replaceLineMatch(Regex("""^renderClouds:false(?=\r?$)""", RegexOption.MULTILINE), "renderClouds:true")
 
                 if (forcePreferOpenGl) {
                     val prefRegex = Regex("""^graphicsApiPreference:[^\r\n]*""", RegexOption.MULTILINE)
                     val legacyRegex = Regex("""^graphicsApi:[^\r\n]*""", RegexOption.MULTILINE)
                     when {
                         prefRegex.containsMatchIn(content) -> {
-                            val updated = prefRegex.replace(content, "graphicsApiPreference:prefer_opengl")
-                            if (updated != content) {
-                                content = updated
-                                modified = true
-                            }
+                            replaceLineMatch(prefRegex, "graphicsApiPreference:prefer_opengl")
                         }
                         legacyRegex.containsMatchIn(content) -> {
-                            val updated = legacyRegex.replace(content, "graphicsApi:prefer_opengl")
-                            if (updated != content) {
-                                content = updated
-                                modified = true
-                            }
+                            replaceLineMatch(legacyRegex, "graphicsApi:prefer_opengl")
                         }
                         else -> {
                             content = appendOption(content, "graphicsApiPreference:prefer_opengl")
@@ -140,7 +120,7 @@ object GameGraphicsAutoTuner {
 
                 // If renderDistance is not specified, auto-tune based on hardware profiler.
                 // If it is already present, preserve the user's manual choice.
-                if (!content.contains("renderDistance:")) {
+                if (!Regex("""^renderDistance:""", RegexOption.MULTILINE).containsMatchIn(content)) {
                     val optimalChunk = DeviceHardwareProfiler.getOptimalChunkDistance()
                     content = appendOption(content, "renderDistance:$optimalChunk")
                     modified = true

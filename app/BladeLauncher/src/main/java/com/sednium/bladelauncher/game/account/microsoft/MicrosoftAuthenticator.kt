@@ -20,18 +20,11 @@ package com.sednium.bladelauncher.game.account.microsoft
 
 import com.sednium.bladelauncher.BuildKeys
 import com.sednium.bladelauncher.game.account.Account
+import com.sednium.bladelauncher.game.account.AccountLoginException
 import com.sednium.bladelauncher.game.account.AccountType
 import com.sednium.bladelauncher.game.account.AccountsManager
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException.ExceptionStatus.BLOCKED_IP
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException.ExceptionStatus.FREQUENT
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.BANNED
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.BLOCKED_REGION
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.NOT_ACCEPTED_SERVICE
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.REACHED_PLAYTIME_LIMIT
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.REQUIRES_PROOF_OF_AGE
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.RESTRICTED
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.UNDERAGE
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException.ExceptionStatus.UNREGISTERED
+import com.sednium.bladelauncher.game.account.LoginError
+import com.sednium.bladelauncher.game.account.LoginStage
 import com.sednium.bladelauncher.game.account.microsoft.models.DeviceCodeResponse
 import com.sednium.bladelauncher.game.account.microsoft.models.MinecraftAuthResponse
 import com.sednium.bladelauncher.game.account.microsoft.models.TokenResponse
@@ -40,19 +33,25 @@ import com.sednium.bladelauncher.game.account.microsoft.models.XBLRequest
 import com.sednium.bladelauncher.game.account.microsoft.models.XSTSAuthResult
 import com.sednium.bladelauncher.game.account.microsoft.models.XSTSProperties
 import com.sednium.bladelauncher.game.account.microsoft.models.XSTSRequest
+import com.sednium.bladelauncher.game.account.parseLoginApiError
+import com.sednium.bladelauncher.game.account.toAccountLoginException
 import com.sednium.bladelauncher.game.account.wardrobe.SkinModelType
 import com.sednium.bladelauncher.game.account.yggdrasil.findUsing
 import com.sednium.bladelauncher.game.account.yggdrasil.getPlayerProfile
 import com.sednium.bladelauncher.game.account.yggdrasil.getSkinModel
 import com.sednium.bladelauncher.path.GLOBAL_CLIENT
+import com.sednium.bladelauncher.path.GLOBAL_JSON
 import com.sednium.bladelauncher.utils.logging.Logger
 import com.sednium.bladelauncher.utils.network.httpPostJson
 import com.sednium.bladelauncher.utils.network.safeBodyAsJson
+import com.sednium.bladelauncher.utils.network.safeBodyAsText
 import com.sednium.bladelauncher.utils.network.submitForm
 import com.sednium.bladelauncher.utils.string.toUuidStr
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.ServerResponseException
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -65,6 +64,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -73,11 +73,17 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
+import io.ktor.client.request.forms.submitForm as submitFormRequest
 
 private const val TAG = "MicrosoftAuth"
 
 private val SCOPES = listOf("XboxLive.signin", "offline_access", "openid", "profile", "email")
 private const val TENANT = "/consumers"
+
+/**
+ * 轮询令牌时允许的最大连续网络失败次数
+ */
+private const val MAX_CONSECUTIVE_POLL_FAILURES = 5
 
 const val MICROSOFT_AUTH_URL = "https://login.microsoftonline.com"
 const val LIVE_AUTH_URL = "https://login.live.com"
@@ -90,15 +96,19 @@ const val MINECRAFT_SERVICES_URL = "https://api.minecraftservices.com"
  * 设备代码用于在单独的设备或浏览器上授权用户
  */
 suspend fun fetchDeviceCodeResponse(context: CoroutineContext): DeviceCodeResponse = coroutineScope {
-    withRetry {
-        submitForm(
-            url = "$MICROSOFT_AUTH_URL/$TENANT/oauth2/v2.0/devicecode",
-            parameters = Parameters.build {
-                append("client_id", BuildKeys.OAUTH_CLIENT_ID)
-                append("scope", SCOPES.joinToString(" "))
-            },
-            context = context
-        )
+    try {
+        withRetry {
+            submitForm(
+                url = "$MICROSOFT_AUTH_URL/$TENANT/oauth2/v2.0/devicecode",
+                parameters = Parameters.build {
+                    append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+                    append("scope", SCOPES.joinToString(" "))
+                },
+                context = context
+            )
+        }
+    } catch (e: ResponseException) {
+        throw e.toAccountLoginException(LoginStage.MICROSOFT_DEVICE_CODE)
     }
 }
 
@@ -109,6 +119,7 @@ suspend fun fetchDeviceCodeResponse(context: CoroutineContext): DeviceCodeRespon
 suspend fun getTokenResponse(
     codeResponse: DeviceCodeResponse,
     context: CoroutineContext,
+    tokenUrl: String = "$MICROSOFT_AUTH_URL$TENANT/oauth2/v2.0/token",
     checkCancelled: suspend (time: Int) -> Boolean
 ): TokenResponse = coroutineScope {
     var pollingInterval = codeResponse.interval * 1000L
@@ -120,34 +131,84 @@ suspend fun getTokenResponse(
         return cancelled > 1
     }
 
+    // 连续的网络层失败次数，避免网络长期不可用时无意义地轮询到设备码过期
+    var consecutiveFailures = 0
+
+    Logger.debug(TAG, "Polling for token, interval = ${pollingInterval}ms, expires in ${codeResponse.expiresIn}s")
+
     while (System.currentTimeMillis() < expireTime) {
         context.ensureActive()
 
         try {
-            val response: JsonObject = submitForm(
-                "$MICROSOFT_AUTH_URL$TENANT/oauth2/v2.0/token",
-                parameters = Parameters.build {
-                    append("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
-                    append("device_code", codeResponse.deviceCode)
-                    append("client_id", BuildKeys.OAUTH_CLIENT_ID)
-                    append("tenant", TENANT)
-                },
-                context = context
-            )
-
-            if (response["token_type"]?.jsonPrimitive?.content == "Bearer") {
-                return@coroutineScope TokenResponse(
-                    accessToken = response["access_token"].text(),
-                    refreshToken = response["refresh_token"].text(),
-                    expiresIn = response["expires_in"]?.jsonPrimitive?.int ?: 0
-                )
+            val (httpResponse, responseBody) = withContext(context) {
+                val response = GLOBAL_CLIENT.submitFormRequest(
+                    url = tokenUrl,
+                    formParameters = Parameters.build {
+                        append("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
+                        append("device_code", codeResponse.deviceCode)
+                        append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+                        append("tenant", TENANT)
+                    }
+                ) {
+                    contentType(ContentType.Application.FormUrlEncoded)
+                    expectSuccess = false
+                }
+                response to response.safeBodyAsText()
             }
+            val response = GLOBAL_JSON.decodeFromString<JsonObject>(responseBody)
+            consecutiveFailures = 0
+
+            when (val error = response["error"].text()) {
+                "authorization_pending" -> Unit
+                "slow_down" -> {
+                    pollingInterval += 1000L
+                    Logger.debug(TAG, "Slowing down polling to ${pollingInterval}ms")
+                }
+                else -> {
+                    if (response["token_type"]?.jsonPrimitive?.content == "Bearer") {
+                        Logger.debug(TAG, "Access token successfully retrieved")
+                        return@coroutineScope TokenResponse(
+                            accessToken = response["access_token"].text(),
+                            refreshToken = response["refresh_token"].text(),
+                            expiresIn = response["expires_in"]?.jsonPrimitive?.int ?: 0
+                        )
+                    }
+                    when (httpResponse.status.value) {
+                        in 400..499 -> {
+                            val exception = AccountLoginException(
+                                LoginError.Api(
+                                    stage = LoginStage.MICROSOFT_TOKEN,
+                                    httpStatus = httpResponse.status.value,
+                                    response = parseLoginApiError(responseBody)
+                                )
+                            )
+                            Logger.error(TAG, "Token endpoint rejected the polling request: error = $error", exception)
+                            throw exception
+                        }
+                        !in 200..299 -> throw ServerResponseException(httpResponse, responseBody)
+                    }
+                    Logger.warning(TAG, "Token endpoint responded without a Bearer token, continuing to poll")
+                }
+            }
+        } catch (e: AccountLoginException) {
+            throw e
         } catch (e: ClientRequestException) {
-            handleClientRequestException(e, pollingInterval)
-            pollingInterval = adjustPollingInterval(e, pollingInterval)
+            throw e.toAccountLoginException(LoginStage.MICROSOFT_TOKEN)
         } catch (e: CancellationException) {
             Logger.debug(TAG, "Authentication cancelled")
             throw e
+        } catch (e: Exception) {
+            consecutiveFailures++
+            if (consecutiveFailures >= MAX_CONSECUTIVE_POLL_FAILURES ||
+                System.currentTimeMillis() + pollingInterval >= expireTime
+            ) {
+                Logger.error(TAG, "Polling failed $consecutiveFailures time(s) in a row, giving up", e)
+                if (e is ResponseException) {
+                    throw e.toAccountLoginException(LoginStage.MICROSOFT_TOKEN)
+                }
+                throw e
+            }
+            Logger.warning(TAG, "Polling failed, will retry in ${pollingInterval}ms: ${e::class.simpleName}: ${e.message}")
         }
 
         if (checkIsReallyCancelled()) throw CancellationException("Authentication cancelled")
@@ -157,24 +218,6 @@ suspend fun getTokenResponse(
         }
     }
     throw HttpRequestTimeoutException("Authentication timed out!", expireTime)
-}
-
-private suspend fun handleClientRequestException(e: ClientRequestException, interval: Long) {
-    val errorBody = e.response.safeBodyAsJson<JsonObject>()
-    when (errorBody["error"]?.jsonPrimitive?.content) {
-        "authorization_pending" -> Unit /* 正常情况，继续轮询 */
-        "slow_down" -> Logger.debug(TAG, "Slowing down polling to ${interval + 1000}ms")
-        else -> throw e
-    }
-}
-
-private suspend fun adjustPollingInterval(e: ClientRequestException, currentInterval: Long): Long {
-    return if (e.isSlowDownError()) currentInterval + 1000L else currentInterval
-}
-
-private suspend fun ClientRequestException.isSlowDownError(): Boolean {
-    val error = response.safeBodyAsJson<JsonObject>()["error"]?.jsonPrimitive?.content
-    return error == "slow_down"
 }
 
 /**
@@ -215,19 +258,33 @@ private suspend fun refreshAccessToken(
     update(AsyncStatus.GETTING_ACCESS_TOKEN)
 
     return withRetry {
-        val response = submitForm<JsonObject>(
-            url = "$LIVE_AUTH_URL/oauth20_token.srf",
-            parameters = Parameters.build {
-                append("client_id", BuildKeys.OAUTH_CLIENT_ID)
-                append("refresh_token", refreshToken)
-                append("grant_type", "refresh_token")
-            },
-            context = context
-        )
-        Pair(
-            response["access_token"].text(),
-            response["refresh_token"]?.jsonPrimitive?.content ?: refreshToken
-        )
+        try {
+            val response = submitForm<JsonObject>(
+                url = "$LIVE_AUTH_URL/oauth20_token.srf",
+                parameters = Parameters.build {
+                    append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+                    append("refresh_token", refreshToken)
+                    append("grant_type", "refresh_token")
+                },
+                context = context
+            )
+            Pair(
+                response["access_token"].text(),
+                response["refresh_token"]?.jsonPrimitive?.content ?: refreshToken
+            )
+        } catch (e: ResponseException) {
+            val apiError = e.toAccountLoginException(LoginStage.MICROSOFT_TOKEN).error as LoginError.Api
+            if (apiError.response.code == "invalid_grant") {
+                throw AccountLoginException(
+                    LoginError.CredentialsExpired(
+                        stage = LoginStage.MICROSOFT_TOKEN,
+                        response = apiError.response
+                    ),
+                    e
+                )
+            }
+            throw AccountLoginException(apiError, e)
+        }
     }
 }
 
@@ -243,20 +300,24 @@ private suspend fun authenticateXBL(accessToken: String, update: (AsyncStatus) -
         tokenType = "JWT"
     )
 
-    return withRetry {
-        val response = GLOBAL_CLIENT.post("$XBL_AUTH_URL/user/authenticate") {
-            contentType(ContentType.Application.Json)
-            setBody(requestBody)
-        }.safeBodyAsJson<JsonObject>()
+    return try {
+        withRetry {
+            val response = GLOBAL_CLIENT.post("$XBL_AUTH_URL/user/authenticate") {
+                contentType(ContentType.Application.Json)
+                setBody(requestBody)
+            }.safeBodyAsJson<JsonObject>()
 
-        //提取uhs
-        val uhs = response["DisplayClaims"]?.jsonObject
-            ?.get("xui")?.jsonArray
-            ?.firstOrNull()?.jsonObject
-            ?.get("uhs")?.jsonPrimitive
-            ?.content ?: throw Exception("Missing uhs in XBL response")
+            //提取uhs
+            val uhs = response["DisplayClaims"]?.jsonObject
+                ?.get("xui")?.jsonArray
+                ?.firstOrNull()?.jsonObject
+                ?.get("uhs")?.jsonPrimitive
+                ?.content ?: throw Exception("Missing uhs in XBL response")
 
-        Pair(response["Token"].text(), uhs)
+            Pair(response["Token"].text(), uhs)
+        }
+    } catch (e: ResponseException) {
+        throw e.toAccountLoginException(LoginStage.XBOX_LIVE)
     }
 }
 
@@ -269,32 +330,30 @@ private suspend fun authenticateXSTS(
     update(AsyncStatus.GETTING_XSTS_TOKEN)
 
     return withRetry {
-        val response = httpPostJson<JsonObject>(
-            url = "$XSTS_AUTH_URL/xsts/authorize",
-            body = XSTSRequest(
-                properties = XSTSProperties(
-                    sandboxId = "RETAIL",
-                    userTokens = listOf(xblToken)
+        try {
+            val response = httpPostJson<JsonObject>(
+                url = "$XSTS_AUTH_URL/xsts/authorize",
+                body = XSTSRequest(
+                    properties = XSTSProperties(
+                        sandboxId = "RETAIL",
+                        userTokens = listOf(xblToken)
+                    ),
+                    relyingParty = "rp://api.minecraftservices.com/",
+                    tokenType = "JWT"
                 ),
-                relyingParty = "rp://api.minecraftservices.com/",
-                tokenType = "JWT"
-            ),
-            context = context
-        )
+                context = context
+            )
 
-        when (response["XErr"].text()) {
-            //Reference : https://github.com/PrismarineJS/prismarine-auth/blob/1aef6e1/src/common/Constants.js#L50-L59
-            "2148916227" -> throw XboxLoginException(BANNED)
-            "2148916229" -> throw XboxLoginException(RESTRICTED)
-            "2148916233" -> throw XboxLoginException(UNREGISTERED)
-            "2148916234" -> throw XboxLoginException(NOT_ACCEPTED_SERVICE)
-            "2148916235" -> throw XboxLoginException(BLOCKED_REGION)
-            "2148916236" -> throw XboxLoginException(REQUIRES_PROOF_OF_AGE)
-            "2148916237" -> throw XboxLoginException(REACHED_PLAYTIME_LIMIT)
-            "2148916238" -> throw XboxLoginException(UNDERAGE)
+            XSTSAuthResult(token = response["Token"].text(), uhs = uhs)
+        } catch (e: ResponseException) {
+            val exception = e.toAccountLoginException(LoginStage.XBOX_SECURITY_TOKEN)
+            val apiError = exception.error as LoginError.Api
+            Logger.error(
+                TAG,
+                "XSTS authentication failed: status = ${apiError.httpStatus}, XErr = ${apiError.response.code}, message = ${apiError.response.message}"
+            )
+            throw exception
         }
-
-        XSTSAuthResult(token = response["Token"].text(), uhs = uhs)
     }
 }
 
@@ -306,32 +365,31 @@ private suspend fun authenticateMinecraft(
     update(AsyncStatus.AUTHENTICATE_MINECRAFT)
 
     return withRetry {
-        runCatching {
+        try {
             httpPostJson<MinecraftAuthResponse>(
                 url = "$MINECRAFT_SERVICES_URL/authentication/login_with_xbox",
                 body = mapOf("identityToken" to "XBL3.0 x=${xstsResult.uhs};${xstsResult.token}"),
                 context = context
             )
-        }.onFailure { e ->
-            if (e is ResponseException) {
-                when (e.response.status.value) {
-                    429 -> throw MinecraftProfileException(FREQUENT)
-                    403 -> throw MinecraftProfileException(BLOCKED_IP)
-                }
-            }
-        }.getOrThrow()
+        } catch (e: ResponseException) {
+            throw e.toAccountLoginException(LoginStage.MINECRAFT_LOGIN)
+        }
     }
 }
 
 private suspend fun verifyGameOwnership(accessToken: String, update: (AsyncStatus) -> Unit) {
     update(AsyncStatus.VERIFY_GAME_OWNERSHIP)
-    withRetry {
-        val response = GLOBAL_CLIENT.get("$MINECRAFT_SERVICES_URL/entitlements/mcstore") {
-            header(HttpHeaders.Authorization, "Bearer $accessToken")
+    try {
+        withRetry {
+            val response = GLOBAL_CLIENT.get("$MINECRAFT_SERVICES_URL/entitlements/mcstore") {
+                header(HttpHeaders.Authorization, "Bearer $accessToken")
+            }
+            if (response.safeBodyAsJson<JsonObject>()["items"]?.jsonArray?.isEmpty() != false) {
+                throw AccountLoginException(LoginError.GameNotOwned())
+            }
         }
-        if (response.safeBodyAsJson<JsonObject>()["items"]?.jsonArray?.isEmpty() != false) {
-            throw NotPurchasedMinecraftException()
-        }
+    } catch (e: ResponseException) {
+        throw e.toAccountLoginException(LoginStage.MINECRAFT_ENTITLEMENTS)
     }
 }
 

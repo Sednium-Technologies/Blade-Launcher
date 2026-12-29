@@ -27,8 +27,10 @@ import com.sednium.bladelauncher.coroutine.addTask
 import com.sednium.bladelauncher.coroutine.buildPhase
 import com.sednium.bladelauncher.game.addons.modloader.ModLoader
 import com.sednium.bladelauncher.game.download.assets.platform.getProjectByVersion
+import com.sednium.bladelauncher.game.version.mod.DISABLED_MOD_SUFFIX
 import com.sednium.bladelauncher.game.version.mod.ModProject
 import com.sednium.bladelauncher.game.version.mod.RemoteMod
+import com.sednium.bladelauncher.game.version.mod.isDisabled
 import com.sednium.bladelauncher.path.PathManager
 import com.sednium.bladelauncher.utils.logging.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -288,7 +290,8 @@ class ModUpdater(
                         //确保所有文件都有效
                         if (modsDir.exists() && oldFile.exists() && cacheFile.exists()) {
                             FileUtils.deleteQuietly(oldFile)
-                            val newFile = File(modsDir, newFileName)
+                            val targetName = if (oldFile.isDisabled()) "$newFileName$DISABLED_MOD_SUFFIX" else newFileName
+                            val newFile = File(modsDir, targetName)
                             cacheFile.copyTo(target = newFile, overwrite = true)
                         }
                     }

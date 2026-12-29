@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.scene.Scene
 import com.sednium.bladelauncher.setting.AllSettings
+import com.sednium.bladelauncher.ui.theme.BladeMotion
+import com.sednium.bladelauncher.ui.theme.rememberReduceMotion
 import com.sednium.bladelauncher.utils.animation.TransitionAnimationType
 import com.sednium.bladelauncher.utils.animation.getAnimateSpeed
 import kotlin.reflect.KClass
@@ -118,20 +120,33 @@ fun rememberSwapTween(): FiniteAnimationSpec<Float> {
 }
 
 @Composable
-fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform {
+fun <T : Any> rememberTransitionSpec(
+    isPop: Boolean = false
+): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform {
     val type = AllSettings.launcherSwapAnimateType.state
     val speed = AllSettings.launcherAnimateSpeed.state
-    return remember(type, speed) {
-        val tween: FiniteAnimationSpec<Float> = when (type) {
-            TransitionAnimationType.CLOSE -> snap()
-            else -> tween(durationMillis = getAnimateSpeed(), easing = androidx.compose.animation.core.FastOutSlowInEasing)
-        }
-
-        {
-            ContentTransform(
-                fadeIn(animationSpec = tween),
-                fadeOut(animationSpec = tween),
-            )
+    val reduceMotion = rememberReduceMotion()
+    return remember(type, speed, reduceMotion, isPop) {
+        if (type == TransitionAnimationType.CLOSE) {
+            {
+                ContentTransform(
+                    fadeIn(animationSpec = snap()),
+                    fadeOut(animationSpec = snap()),
+                )
+            }
+        } else {
+            {
+                ContentTransform(
+                    targetContentEnter = BladeMotion.screenEnter(
+                        forward = !isPop,
+                        reduceMotion = reduceMotion
+                    ),
+                    initialContentExit = BladeMotion.screenExit(
+                        forward = !isPop,
+                        reduceMotion = reduceMotion
+                    )
+                )
+            }
         }
     }
 }

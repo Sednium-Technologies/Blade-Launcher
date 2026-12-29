@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -426,8 +428,13 @@ private fun ModPackInstallOperation(
             val dismiss = {
                 updateOperation(ModPackInstallOperation.None)
             }
+            val dialogMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
             AlertDialog(
                 onDismissRequest = dismiss,
+                shape = com.sednium.bladelauncher.ui.theme.BladeRadii.extraLargeShape,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = {
                     Text(text = stringResource(R.string.download_install_error_title))
                 },
@@ -435,6 +442,7 @@ private fun ModPackInstallOperation(
                     val scrollState = rememberScrollState()
                     Column(
                         modifier = Modifier
+                            .heightIn(max = (dialogMaxHeight * 0.65f).coerceAtLeast(180.dp))
                             .fadeEdge(state = scrollState)
                             .verticalScrollWithBar(state = scrollState),
                         verticalArrangement = Arrangement.spacedBy(4.dp)

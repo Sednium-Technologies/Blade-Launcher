@@ -37,10 +37,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,7 +50,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -64,7 +66,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
@@ -86,9 +92,12 @@ import com.sednium.bladelauncher.coroutine.Task
 import com.sednium.bladelauncher.coroutine.TaskSystem
 import com.sednium.bladelauncher.game.version.installed.Version
 import com.sednium.bladelauncher.setting.AllSettings
+import com.sednium.bladelauncher.setting.enums.isLauncherInDarkTheme
 import com.sednium.bladelauncher.ui.base.applyFullscreen
-import com.sednium.bladelauncher.ui.components.BackgroundCard
+import com.sednium.bladelauncher.ui.components.BladeGlassStyle
 import com.sednium.bladelauncher.ui.components.CardTitleLayout
+import com.sednium.bladelauncher.ui.components.LiquidGlassSurface
+import com.sednium.bladelauncher.ui.components.LocalHazeState
 import com.sednium.bladelauncher.ui.components.TextRailItem
 import com.sednium.bladelauncher.ui.screens.BackStackNavKey
 import com.sednium.bladelauncher.ui.screens.NestedNavKey
@@ -113,11 +122,16 @@ import com.sednium.bladelauncher.ui.screens.content.navigateToDownload
 import com.sednium.bladelauncher.ui.screens.navigateTo
 import com.sednium.bladelauncher.ui.screens.onBack
 import com.sednium.bladelauncher.ui.screens.rememberTransitionSpec
+import com.sednium.bladelauncher.ui.theme.BladeBrandColors
+import com.sednium.bladelauncher.ui.theme.BladeElevation
+import com.sednium.bladelauncher.ui.theme.BladeRadii
+import com.sednium.bladelauncher.ui.theme.BladeStroke
 import com.sednium.bladelauncher.ui.theme.backgroundColor
 import com.sednium.bladelauncher.ui.theme.cardColor
 import com.sednium.bladelauncher.ui.theme.feativals.FestivalTitleText
 import com.sednium.bladelauncher.ui.theme.onBackgroundColor
 import com.sednium.bladelauncher.ui.theme.onCardColor
+import com.sednium.bladelauncher.ui.theme.tabular
 import com.sednium.bladelauncher.utils.animation.getAnimateTween
 import com.sednium.bladelauncher.utils.festival.LocalFestivals
 import com.sednium.bladelauncher.utils.file.formatFileSize
@@ -127,6 +141,9 @@ import com.sednium.bladelauncher.viewmodel.LocalBackgroundViewModel
 import com.sednium.bladelauncher.viewmodel.ModpackImportViewModel
 import com.sednium.bladelauncher.viewmodel.ScreenBackStackViewModel
 import com.sednium.bladelauncher.viewmodel.sendKeepScreen
+import dev.chrisbanes.haze.HazePositionStrategy
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun MainScreen(
@@ -161,82 +178,155 @@ fun MainScreen(
     val mainScreenKey = screenBackStackModel.mainScreen.currentKey
     val inLauncherScreen = mainScreenKey == null || mainScreenKey is NormalNavKey.LauncherMain
 
-    val isBackgroundValid = LocalBackgroundViewModel.current?.isValid == true
+    val isDark = isLauncherInDarkTheme()
+    val backgroundVm = LocalBackgroundViewModel.current
+    val isBackgroundValid = backgroundVm?.isValid == true
     val launcherBackgroundOpacity = AllSettings.launcherBackgroundOpacity.state.toFloat() / 100f
 
     val backgroundColor = if (isBackgroundValid) {
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
     } else backgroundColor()
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = backgroundColor,
-        contentColor = onBackgroundColor()
-    ) {
-        Column(
+    val ambientHazeState = remember {
+        HazeState().apply { positionStrategy = HazePositionStrategy.Auto }
+    }
+    val chromeHazeState = backgroundVm?.takeIf { it.isValid }?.hazeState ?: ambientHazeState
+
+    val glowPrimaryAlpha = if (isDark) 0.09f else 0.055f
+    val glowSecondaryAlpha = if (isDark) 0.045f else 0.03f
+    val glowPrimaryColor = if (isDark) BladeBrandColors.Orange else BladeBrandColors.OrangeSoft
+    val glowSecondaryColor = if (isDark) BladeBrandColors.OrangeStrong else BladeBrandColors.Orange
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Dedicated ambient canvas behind chrome (never wraps glass chrome -> zero Haze recursion)
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
-            TopBar(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
-                mainScreenKey = mainScreenKey,
-                inLauncherScreen = inLauncherScreen,
-                taskRunning = tasks.isEmpty(),
-                isTasksExpanded = isTaskMenuExpanded,
-                contentColor = onBackgroundColor(),
-                onScreenBack = {
-                    screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
-                },
-                toMainScreen = toMainScreen,
-                toSettingsScreen = {
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = screenBackStackModel.clearBeforeNavKeys,
-                        screenKey = screenBackStackModel.settingsScreen
-                    )
-                },
-                toDownloadScreen = {
-                    screenBackStackModel.navigateToDownload()
-                },
-                toMultiplayerScreen = {
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = screenBackStackModel.clearBeforeNavKeys,
-                        screenKey = NormalNavKey.Multiplayer
-                    )
-                },
-                changeExpandedState = {
-                    changeTasksExpandedState()
-                },
-            )
+                .hazeSource(ambientHazeState)
+                .drawBehind {
+                    drawRect(color = backgroundColor)
+                    if (!isBackgroundValid) {
+                        val topRightCenter = Offset(size.width * 0.92f, size.height * 0.08f)
+                        val topRightRadius = size.maxDimension * 0.72f
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    glowPrimaryColor.copy(alpha = glowPrimaryAlpha),
+                                    Color.Transparent
+                                ),
+                                center = topRightCenter,
+                                radius = topRightRadius
+                            )
+                        )
+                        val bottomLeftCenter = Offset(size.width * 0.08f, size.height * 0.90f)
+                        val bottomLeftRadius = size.maxDimension * 0.65f
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    glowSecondaryColor.copy(alpha = glowSecondaryAlpha),
+                                    Color.Transparent
+                                ),
+                                center = bottomLeftCenter,
+                                radius = bottomLeftRadius
+                            )
+                        )
+                    }
+                }
+        )
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+        CompositionLocalProvider(LocalHazeState provides chromeHazeState) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = Color.Transparent,
+                contentColor = onBackgroundColor()
             ) {
-                NavigationUI(
-                    modifier = Modifier.fillMaxSize(),
-                    screenBackStackModel = screenBackStackModel,
-                    toMainScreen = toMainScreen,
-                    eventViewModel = eventViewModel,
-                    modpackImportViewModel = modpackImportViewModel,
-                    submitError = submitError
-                )
-
-                val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-                TaskMenu(
-                    tasks = tasks,
-                    isExpanded = isTaskMenuExpanded,
+                Column(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(if (isPortrait) 0.88f else 0.35f)
-                        .align(Alignment.CenterStart)
-                        .padding(all = 6.dp)
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .displayCutoutPadding()
+                        .imePadding()
                 ) {
-                    changeTasksExpandedState()
+                    LiquidGlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RectangleShape,
+                        style = BladeGlassStyle.Chrome,
+                        hazeState = chromeHazeState,
+                        elevation = BladeElevation.none,
+                        contentColor = onBackgroundColor()
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            TopBar(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp),
+                                mainScreenKey = mainScreenKey,
+                                inLauncherScreen = inLauncherScreen,
+                                taskRunning = tasks.isEmpty(),
+                                isTasksExpanded = isTaskMenuExpanded,
+                                contentColor = onBackgroundColor(),
+                                onScreenBack = {
+                                    screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+                                },
+                                toMainScreen = toMainScreen,
+                                toSettingsScreen = {
+                                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                        removes = screenBackStackModel.clearBeforeNavKeys,
+                                        screenKey = screenBackStackModel.settingsScreen
+                                    )
+                                },
+                                toDownloadScreen = {
+                                    screenBackStackModel.navigateToDownload()
+                                },
+                                toMultiplayerScreen = {
+                                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                        removes = screenBackStackModel.clearBeforeNavKeys,
+                                        screenKey = NormalNavKey.Multiplayer
+                                    )
+                                },
+                                changeExpandedState = {
+                                    changeTasksExpandedState()
+                                },
+                            )
+                            HorizontalDivider(
+                                thickness = BladeStroke.hairline,
+                                color = if (isDark) {
+                                    Color.White.copy(alpha = 0.08f)
+                                } else {
+                                    Color(0xFF171411).copy(alpha = 0.08f)
+                                }
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
+                        NavigationUI(
+                            modifier = Modifier.fillMaxSize(),
+                            screenBackStackModel = screenBackStackModel,
+                            toMainScreen = toMainScreen,
+                            eventViewModel = eventViewModel,
+                            modpackImportViewModel = modpackImportViewModel,
+                            submitError = submitError
+                        )
+
+                        val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+                        TaskMenu(
+                            tasks = tasks,
+                            isExpanded = isTaskMenuExpanded,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(if (isPortrait) 0.88f else 0.35f)
+                                .align(Alignment.CenterStart)
+                                .padding(all = 6.dp)
+                        ) {
+                            changeTasksExpandedState()
+                        }
+                    }
                 }
             }
         }
@@ -465,7 +555,10 @@ private fun TopBarRailItem(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = text,
-                        style = textStyle
+                        style = textStyle,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -521,8 +614,8 @@ private fun NavigationUI(
             onBack = {
                 onBack(backStack)
             },
-            transitionSpec = rememberTransitionSpec(),
-            popTransitionSpec = rememberTransitionSpec(),
+            transitionSpec = rememberTransitionSpec(isPop = false),
+            popTransitionSpec = rememberTransitionSpec(isPop = true),
             entryProvider = entryProvider {
                 entry<NormalNavKey.LauncherMain> {
                     LauncherScreen(
@@ -684,20 +777,21 @@ private fun TaskMenu(
         ) + fadeOut(),
         visible = show
     ) {
-        BackgroundCard(
+        LiquidGlassSurface(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(all = 6.dp),
-            influencedByBackground = false,
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = backgroundColor(),
-                contentColor = onBackgroundColor()
-            ),
-            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp)
+            shape = BladeRadii.extraLargeShape,
+            style = BladeGlassStyle.Overlay,
+            elevation = BladeElevation.overlay,
+            contentColor = onBackgroundColor()
         ) {
             Column {
-                CardTitleLayout(blur = 0) {
+                CardTitleLayout(
+                    influencedByBackground = false,
+                    blur = 0,
+                    color = Color.Transparent
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -719,7 +813,10 @@ private fun TaskMenu(
 
                         Text(
                             modifier = Modifier.align(Alignment.Center),
-                            text = stringResource(R.string.main_task_menu)
+                            text = stringResource(R.string.main_task_menu),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -822,14 +919,18 @@ private fun TaskItem(
                     taskProgress.takeIf { it >= 0f }?.let { progress ->
                         Text(
                             text = "${(progress * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelMedium
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     taskRateBytesPerSec.takeIf { it >= 0L }?.let { bytes ->
                         val text = remember(bytes) { "${formatFileSize(bytes)}/s" }
                         Text(
                             text = text,
-                            style = MaterialTheme.typography.labelMedium
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -84,9 +85,13 @@ import com.sednium.bladelauncher.coroutine.TitledTask
 import com.sednium.bladelauncher.ui.components.IconTextButton
 import com.sednium.bladelauncher.ui.components.MarqueeText
 import com.sednium.bladelauncher.ui.components.fadeEdge
+import com.sednium.bladelauncher.ui.components.liquidGlassCard
 import com.sednium.bladelauncher.ui.screens.TitledNavKey
+import com.sednium.bladelauncher.ui.theme.BladeElevation
+import com.sednium.bladelauncher.ui.theme.BladeRadii
 import com.sednium.bladelauncher.ui.theme.cardColor
 import com.sednium.bladelauncher.ui.theme.onCardColor
+import com.sednium.bladelauncher.ui.theme.tabular
 import com.sednium.bladelauncher.utils.file.checkExtensionOrThrow
 import com.sednium.bladelauncher.utils.file.formatFileSize
 import com.sednium.bladelauncher.utils.platform.bytesToMB
@@ -346,19 +351,26 @@ fun TitleTaskFlowDialog(
             dismissOnClickOutside = false
         )
     ) {
+        val dialogMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .imePadding()
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
-                    .heightIn(max = maxHeight - 12.dp)
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
+                    .wrapContentHeight()
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -448,7 +460,9 @@ private fun InstallingTaskItem(
                         val text = remember(bytes) { "${formatFileSize(bytes)}/s" }
                         Text(
                             text = text,
-                            style = MaterialTheme.typography.labelMedium
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -478,7 +492,9 @@ private fun InstallingTaskItem(
                         RateBytesPerSecText()
                         Text(
                             text = "${(task.currentProgress * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelMedium
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -553,14 +569,14 @@ fun MemoryPreview(
                 MarqueeText(
                     modifier = modifier,
                     text = usedText,
-                    style = textStyle,
+                    style = textStyle.tabular(),
                     color = textColor
                 )
             } else {
                 Text(
                     modifier = modifier,
                     text = usedText,
-                    style = textStyle,
+                    style = textStyle.tabular(),
                     color = textColor,
                     softWrap = false,
                     maxLines = 1
@@ -632,7 +648,7 @@ fun MemoryPreview(
                             MarqueeText(
                                 modifier = Modifier.padding(horizontal = 8.dp),
                                 text = text,
-                                style = textStyle,
+                                style = textStyle.tabular(),
                                 color = textColorOnMemory
                             )
                         }

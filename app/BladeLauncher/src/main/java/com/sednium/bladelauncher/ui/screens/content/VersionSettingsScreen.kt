@@ -39,7 +39,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -88,6 +87,9 @@ import com.sednium.bladelauncher.ui.screens.content.elements.CategoryIcon
 import com.sednium.bladelauncher.ui.screens.content.elements.CategoryItem
 import com.sednium.bladelauncher.ui.screens.content.elements.TitleTaskFlowDialog
 import com.sednium.bladelauncher.ui.screens.content.versions.AddonDiffs
+import dev.chrisbanes.haze.HazePositionStrategy
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.sednium.bladelauncher.ui.screens.content.versions.ModsManagerScreen
 import com.sednium.bladelauncher.ui.screens.content.versions.ResourcePackManageScreen
 import com.sednium.bladelauncher.ui.screens.content.versions.SavesManagerScreen
@@ -263,32 +265,33 @@ fun VersionSettingsScreen(
             list
         }
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
+        val tabContentHazeState = remember {
+            HazeState().apply { positionStrategy = HazePositionStrategy.Auto }
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            NavigationUI(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                NavigationUI(
-                    modifier = Modifier.fillMaxSize(),
-                    key = key,
-                    viewModel = viewModel,
-                    backScreenViewModel = backScreenViewModel,
-                    versionsScreenKey = key.currentKey,
-                    onCurrentKeyChange = { newKey ->
-                        key.currentKey = newKey
-                    },
-                    backToMainScreen = backToMainScreen,
-                    onExport = onExportModpack,
-                    version = key.version,
-                    eventViewModel = eventViewModel,
-                    submitError = submitError
-                )
-            }
+                    .fillMaxSize()
+                    .hazeSource(tabContentHazeState),
+                key = key,
+                viewModel = viewModel,
+                backScreenViewModel = backScreenViewModel,
+                versionsScreenKey = key.currentKey,
+                onCurrentKeyChange = { newKey ->
+                    key.currentKey = newKey
+                },
+                backToMainScreen = backToMainScreen,
+                onExport = onExportModpack,
+                version = key.version,
+                eventViewModel = eventViewModel,
+                submitError = submitError
+            )
 
             AppBottomNavigationBar(
                 items = items,
                 currentKey = key.currentKey,
+                hazeState = tabContentHazeState,
                 onNavigate = { itemKey ->
                     if (itemKey == NormalNavKey.Versions.UpdateLoader) {
                         if (isUpdateLoader) {
@@ -298,7 +301,8 @@ fun VersionSettingsScreen(
                         }
                     }
                     key.backStack.navigateOnce(itemKey)
-                }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }
@@ -334,8 +338,8 @@ private fun NavigationUI(
             onBack = {
                 onBack(backStack)
             },
-            transitionSpec = rememberTransitionSpec(),
-            popTransitionSpec = rememberTransitionSpec(),
+            transitionSpec = rememberTransitionSpec(isPop = false),
+            popTransitionSpec = rememberTransitionSpec(isPop = true),
             entryProvider = entryProvider {
                 entry<NormalNavKey.Versions.OverView> {
                     VersionOverViewScreen(

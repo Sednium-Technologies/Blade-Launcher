@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.sednium.bladelauncher.R
 import com.sednium.bladelauncher.ui.components.MarqueeText
+import com.sednium.bladelauncher.ui.components.liquidGlassCard
+import com.sednium.bladelauncher.ui.theme.BladeElevation
+import com.sednium.bladelauncher.ui.theme.BladeRadii
 import com.sednium.bladelauncher.ui.theme.cardColor
 import com.sednium.bladelauncher.ui.theme.itemColor
 import com.sednium.bladelauncher.ui.theme.onCardColor
@@ -142,19 +145,25 @@ fun MicrophoneCheckDialog(
             onDispose { micMeter.stop() }
         }
 
+        val dialogMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
-                    .heightIn(max = maxHeight - 12.dp)
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
+                    .wrapContentHeight()
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

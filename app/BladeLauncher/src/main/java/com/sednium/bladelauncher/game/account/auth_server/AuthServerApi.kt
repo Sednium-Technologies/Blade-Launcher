@@ -23,16 +23,19 @@ import com.google.gson.Gson
 import com.sednium.bladelauncher.BuildKeys
 import com.sednium.bladelauncher.R
 import com.sednium.bladelauncher.game.account.Account
+import com.sednium.bladelauncher.game.account.AccountLoginException
+import com.sednium.bladelauncher.game.account.LoginError
+import com.sednium.bladelauncher.game.account.LoginStage
 import com.sednium.bladelauncher.game.account.auth_server.models.AuthRequest
 import com.sednium.bladelauncher.game.account.auth_server.models.AuthResult
 import com.sednium.bladelauncher.game.account.auth_server.models.Refresh
+import com.sednium.bladelauncher.game.account.parseLoginApiError
 import com.sednium.bladelauncher.path.GLOBAL_CLIENT
 import com.sednium.bladelauncher.utils.logging.Logger
 import com.sednium.bladelauncher.utils.network.safeBodyAsJson
 import com.sednium.bladelauncher.utils.network.safeBodyAsText
-import com.sednium.bladelauncher.utils.string.decodeUnicode
 import com.sednium.bladelauncher.utils.string.toUuidStr
-import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -43,8 +46,6 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 import java.util.Objects
 
@@ -72,7 +73,14 @@ class AuthServerApi(private var baseUrl: String) {
         onFailed: suspend (th: Throwable) -> Unit = {}
     ) {
         if (Objects.isNull(baseUrl)) {
-            onFailed(ResponseException(context.getString(R.string.account_other_login_baseurl_not_set)))
+            onFailed(
+                AccountLoginException(
+                    LoginError.Local(
+                        stage = LoginStage.AUTH_SERVER_AUTHENTICATE,
+                        message = context.getString(R.string.account_other_login_baseurl_not_set)
+                    )
+                )
+            )
             return
         }
 
@@ -90,7 +98,7 @@ class AuthServerApi(private var baseUrl: String) {
         )
 
         val data = Gson().toJson(authRequest)
-        callLogin(data, "/authserver/authenticate", onSuccess, onFailed)
+        callLogin(data, "/authserver/authenticate", LoginStage.AUTH_SERVER_AUTHENTICATE, onSuccess, onFailed)
     }
 
     @Throws(IOException::class)
@@ -102,7 +110,14 @@ class AuthServerApi(private var baseUrl: String) {
         onFailed: suspend (th: Throwable) -> Unit = {}
     ) {
         if (Objects.isNull(baseUrl)) {
-            onFailed(ResponseException(context.getString(R.string.account_other_login_baseurl_not_set)))
+            onFailed(
+                AccountLoginException(
+                    LoginError.Local(
+                        stage = LoginStage.AUTH_SERVER_REFRESH,
+                        message = context.getString(R.string.account_other_login_baseurl_not_set)
+                    )
+                )
+            )
             return
         }
 
@@ -119,18 +134,20 @@ class AuthServerApi(private var baseUrl: String) {
         }
 
         val json = Gson().toJson(refresh)
-        callLogin(json, "/authserver/refresh", onSuccess, onFailed)
+        callLogin(json, "/authserver/refresh", LoginStage.AUTH_SERVER_REFRESH, onSuccess, onFailed)
     }
 
     private suspend fun callLogin(
         data: String,
         url: String,
+        stage: LoginStage,
         onSuccess: suspend (AuthResult) -> Unit = {},
         onFailed: suspend (th: Throwable) -> Unit = {}
     ) = withContext(Dispatchers.IO) {
         try {
             val response: HttpResponse = GLOBAL_CLIENT.post(baseUrl + url) {
                 contentType(ContentType.Application.Json)
+                expectSuccess = false
                 setBody(data)
             }
 
@@ -138,42 +155,23 @@ class AuthServerApi(private var baseUrl: String) {
                 val result: AuthResult = response.safeBodyAsJson()
                 onSuccess(result)
             } else {
-                val errorMessage = response.getErrorMessage()
-                Logger.error(TAG, errorMessage)
-                onFailed(ResponseException(errorMessage))
+                val apiError = parseLoginApiError(response.safeBodyAsText())
+                val exception = AccountLoginException(
+                    LoginError.Api(
+                        stage = stage,
+                        httpStatus = response.status.value,
+                        response = apiError
+                    )
+                )
+                Logger.error(TAG, "Auth server rejected $stage with HTTP ${response.status.value}", exception)
+                onFailed(exception)
             }
-        } catch (e: ClientRequestException) {
-            val errorMessage = e.response.getErrorMessage()
-            Logger.error(TAG, errorMessage, e)
-            onFailed(ResponseException(errorMessage))
         } catch (e: CancellationException) {
             Logger.debug(TAG, "Login cancelled")
             throw e
         } catch (e: Exception) {
             Logger.error(TAG, "Request failed", e)
             onFailed(e)
-        }
-    }
-
-    private suspend fun HttpResponse.getErrorMessage(): String {
-        return "(${status.value}) ${parseError(this)}"
-    }
-
-    private suspend fun parseError(response: HttpResponse): String {
-        return try {
-            val json = response.safeBodyAsJson<JsonObject>()
-            var message = when {
-                "errorMessage" in json -> json["errorMessage"]?.jsonPrimitive?.content ?: "Unknown error"
-                "message" in json -> json["message"]?.jsonPrimitive?.content ?: "Unknown error"
-                else -> "Unknown error"
-            }
-            if (message.contains("\\u")) {
-                message = decodeUnicode(message.replace("\\\\u", "\\u"))
-            }
-            message
-        } catch (e: Exception) {
-            Logger.error(TAG, "Failed to parse error", e)
-            "Unknown error"
         }
     }
 }

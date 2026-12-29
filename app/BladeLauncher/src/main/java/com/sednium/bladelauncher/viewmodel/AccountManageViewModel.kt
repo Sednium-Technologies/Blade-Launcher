@@ -31,23 +31,18 @@ import com.sednium.bladelauncher.game.account.Account
 import com.sednium.bladelauncher.game.account.AccountsManager
 import com.sednium.bladelauncher.game.account.addOtherServer
 import com.sednium.bladelauncher.game.account.auth_server.AuthServerHelper
-import com.sednium.bladelauncher.game.account.auth_server.ResponseException
 import com.sednium.bladelauncher.game.account.auth_server.data.AuthServer
 import com.sednium.bladelauncher.game.account.isLocalAccount
 import com.sednium.bladelauncher.game.account.isMicrosoftAccount
 import com.sednium.bladelauncher.game.account.localLogin
 import com.sednium.bladelauncher.game.account.microsoft.MINECRAFT_SERVICES_URL
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException
-import com.sednium.bladelauncher.game.account.microsoft.NotPurchasedMinecraftException
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException
-import com.sednium.bladelauncher.game.account.microsoft.toLocal
 import com.sednium.bladelauncher.game.account.microsoftLogin
 import com.sednium.bladelauncher.game.account.refreshMicrosoft
+import com.sednium.bladelauncher.game.account.toLoginErrorMessage
 import com.sednium.bladelauncher.game.account.wardrobe.EmptyCape
 import com.sednium.bladelauncher.game.account.wardrobe.SkinModelType
 import com.sednium.bladelauncher.game.account.wardrobe.capeLocalRes
 import com.sednium.bladelauncher.game.account.wardrobe.getImageDimensions
-import com.sednium.bladelauncher.game.account.wardrobe.getLocalUUIDWithSkinModel
 import com.sednium.bladelauncher.game.account.wardrobe.isSlimModel
 import com.sednium.bladelauncher.game.account.wardrobe.validateCapeFile
 import com.sednium.bladelauncher.game.account.wardrobe.validateSkinFile
@@ -991,7 +986,6 @@ class AccountManageViewModel @Inject constructor(
         TaskSystem.submitTask(Task.runTask(dispatcher = Dispatchers.IO, task = {
             if (validateSkinFile(file)) {
                 account.skinModelType = model
-                account.profileId = getLocalUUIDWithSkinModel(account.username, model)
                 file.copyTo(skinFile, true)
                 FileUtils.deleteQuietly(file)
                 AccountsManager.suspendSaveAccount(account)
@@ -1030,7 +1024,6 @@ class AccountManageViewModel @Inject constructor(
             account.apply {
                 FileUtils.deleteQuietly(getSkinFile())
                 skinModelType = SkinModelType.NONE
-                profileId = getLocalUUIDWithSkinModel(username, skinModelType)
                 AccountsManager.suspendSaveAccount(this)
                 AccountsManager.refreshWardrobe()
             }
@@ -1109,20 +1102,5 @@ class AccountManageViewModel @Inject constructor(
      * @param th 捕获的异常
      * @return 格式化后的错误提示
      */
-    fun formatAccountError(th: Throwable): String = when (th) {
-        is NotPurchasedMinecraftException -> toLocal(context)
-        is MinecraftProfileException -> th.toLocal(context)
-        is XboxLoginException -> th.toLocal(context)
-        is HttpRequestTimeoutException -> context.getString(R.string.error_timeout)
-        is UnknownHostException, is UnresolvedAddressException -> context.getString(R.string.error_network_unreachable)
-        is ConnectException -> context.getString(R.string.error_connection_failed)
-        is KtorResponseException -> th.toLocal(context)
-        is ResponseException -> th.responseMessage
-        else -> {
-            Logger.error(TAG, "An unknown exception was caught!", th)
-            val errorMessage =
-                th.localizedMessage ?: th.message ?: th::class.qualifiedName ?: "Unknown error"
-            context.getString(R.string.empty_holder, errorMessage)
-        }
-    }
+    fun formatAccountError(th: Throwable): String = th.toLoginErrorMessage(context)
 }

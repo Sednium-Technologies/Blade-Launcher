@@ -275,6 +275,12 @@ private class ModsManageViewModel(
         }
     }
 
+    fun removeModByFile(file: File, context: Context? = null) {
+        allMods = allMods.filterNot { it.localMod.file == file }
+        selectedMods.removeAll { it.localMod.file == file }
+        filterMods(context)
+    }
+
     init {
         refresh(checkCount = false)
         startQueueProcessor()
@@ -729,21 +735,23 @@ fun ModsManagerScreen(
                             onEnable = { mod ->
                                 //启用和禁用模组应该避免刷新所有模组，否则将会极度影响体验
                                 viewModel.doInScope {
-                                    withContext(Dispatchers.IO) {
+                                    val removed = withContext(Dispatchers.IO) {
                                         mod.localMod.enable()
                                     }
                                     withContext(Dispatchers.Main) {
-                                        viewModel.refreshCounter()
+                                        if (removed != null) viewModel.removeModByFile(removed, context)
+                                        else viewModel.refreshCounter()
                                     }
                                 }
                             },
                             onDisable = { mod ->
                                 viewModel.doInScope {
-                                    withContext(Dispatchers.IO) {
+                                    val removed = withContext(Dispatchers.IO) {
                                         mod.localMod.disable()
                                     }
                                     withContext(Dispatchers.Main) {
-                                        viewModel.refreshCounter()
+                                        if (removed != null) viewModel.removeModByFile(removed, context)
+                                        else viewModel.refreshCounter()
                                     }
                                 }
                             },
@@ -1029,7 +1037,12 @@ private fun ModsList(
                     state = scrollState.scrollIndicatorState,
                     orientation = Orientation.Vertical,
                 ),
-            contentPadding = PaddingValues(all = 12.dp),
+            contentPadding = PaddingValues(
+                start = 12.dp,
+                top = 12.dp,
+                end = 12.dp,
+                bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             state = scrollState,
         ) {

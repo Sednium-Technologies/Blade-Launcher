@@ -20,9 +20,13 @@ package com.sednium.bladelauncher.path
 
 import android.content.Context
 import android.os.Environment
+import android.util.Log
 import com.sednium.bladelauncher.game.launch.LogName
+import com.sednium.bladelauncher.utils.file.ensureDirectorySilently
 import org.apache.commons.io.FileUtils
 import java.io.File
+
+private const val TAG = "PathManager"
 
 class PathManager {
     companion object {
@@ -47,28 +51,25 @@ class PathManager {
         lateinit var DIR_CACHE_MOD_UPDATER: File
         lateinit var DIR_CACHE_APP_ICON: File
         lateinit var DIR_CACHE_HOME_PAGE: File
-        lateinit var DIR_LAUNCHER_LOGS: File
         lateinit var DIR_NATIVE_LOGS: File
         lateinit var DIR_IMAGE_CACHE: File
         lateinit var DIR_CONTROL_LAYOUTS: File
         lateinit var DIR_TERRACOTTA: File
         lateinit var DIR_STYLES: File
 
-        lateinit var FILE_CRASH_REPORT: File
         lateinit var FILE_SETTINGS: File
         lateinit var FILE_MINECRAFT_VERSIONS: File
         lateinit var FILE_LAUNCHER_BACKGROUND: File
         lateinit var FILE_TERRACOTTA_LOG: File
 
         fun refreshPaths(context: Context) {
+            ensureExternalFilesDir(context)
             DIR_FILES_PRIVATE = context.filesDir
-            DIR_FILES_EXTERNAL = context.getExternalFilesDir(null) ?: run {
-                //from FCL (commit 744156a)
-                File(Environment.getExternalStorageDirectory(), "Android/data/${context.packageName}/files")
-            }
             DIR_CACHE = context.cacheDir
             DIR_NATIVE_LIB = context.applicationInfo.nativeLibraryDir
             DIR_RUNTIME_MOD = context.getDir("runtime_mod", 0)
+
+            val launcherLogsDir = getLauncherLogsDir(context)
 
             DIR_DATA_BASES = File(DIR_FILES_PRIVATE.parentFile, "databases")
             DIR_GAME = File(DIR_FILES_PRIVATE, "games")
@@ -85,14 +86,12 @@ class PathManager {
             DIR_CACHE_MOD_UPDATER = File(DIR_CACHE, "temp_mod_updater")
             DIR_CACHE_APP_ICON = File(DIR_CACHE, "app_icons")
             DIR_CACHE_HOME_PAGE = File(DIR_CACHE, "remote_homepage")
-            DIR_LAUNCHER_LOGS = File(DIR_FILES_EXTERNAL, "logs")
-            DIR_NATIVE_LOGS = File(DIR_LAUNCHER_LOGS, "native")
+            DIR_NATIVE_LOGS = File(launcherLogsDir, "native")
             DIR_IMAGE_CACHE = File(DIR_CACHE, "images")
             DIR_CONTROL_LAYOUTS = File(DIR_FILES_EXTERNAL, "control_layouts")
             DIR_TERRACOTTA = File(DIR_FILES_PRIVATE, "net.burningtnt.terracotta")
             DIR_STYLES = File(DIR_FILES_PRIVATE, "special_styles")
 
-            FILE_CRASH_REPORT = File(DIR_LAUNCHER_LOGS, "launcher_crash.log")
             FILE_SETTINGS = File(DIR_FILES_PRIVATE, "settings.json")
             FILE_MINECRAFT_VERSIONS = File(DIR_GAME, "minecraft_versions.json")
             FILE_LAUNCHER_BACKGROUND = File(DIR_BACKGROUND, "background01.file")
@@ -102,28 +101,38 @@ class PathManager {
             handleLegacy()
         }
 
+        fun ensureExternalFilesDir(context: Context) {
+            if (!::DIR_FILES_EXTERNAL.isInitialized) {
+                DIR_FILES_EXTERNAL = context.getExternalFilesDir(null) ?: run {
+                    //from FCL (commit 744156a)
+                    val externalDir = File(Environment.getExternalStorageDirectory(), "Android/data/${context.packageName}/files")
+                    if (externalDir.ensureDirectorySilently()) externalDir
+                    else {
+                        Log.w(TAG, "External files dir is inaccessible, falling back to internal storage: ${externalDir.absolutePath}")
+                        File(context.filesDir, "data_files")
+                    }
+                }
+            }
+        }
+
+        fun getLauncherLogsDir(context: Context): File {
+            ensureExternalFilesDir(context)
+            return File(DIR_FILES_EXTERNAL, "logs").also(::ensureDirExists)
+        }
+
+        fun getLauncherCrashFile(context: Context): File {
+            return File(getLauncherLogsDir(context), "launcher_crash.log")
+        }
+
         private fun createDirs() {
-            DIR_RUNTIME_MOD?.mkdirs()
-            DIR_GAME.mkdirs()
-            DIR_ACCOUNT_SKIN.mkdirs()
-            DIR_ACCOUNT_CAPE.mkdirs()
-            DIR_MULTIRT.mkdirs()
-            DIR_JNA.mkdirs()
-            DIR_COMPONENTS.mkdirs()
-            DIR_MOUSE_POINTER.mkdirs()
-            DIR_BACKGROUND.mkdirs()
-            DIR_CACHE_GAME_DOWNLOADER.mkdirs()
-            DIR_CACHE_MODPACK_DOWNLOADER.mkdirs()
-            DIR_CACHE_MODPACK_EXPORTER.mkdirs()
-            DIR_CACHE_MOD_UPDATER.mkdirs()
-            DIR_CACHE_APP_ICON.mkdirs()
-            DIR_CACHE_HOME_PAGE.mkdirs()
-            DIR_LAUNCHER_LOGS.mkdirs()
-            DIR_NATIVE_LOGS.mkdirs()
-            DIR_IMAGE_CACHE.mkdirs()
-            DIR_CONTROL_LAYOUTS.mkdirs()
-            DIR_TERRACOTTA.mkdirs()
-            DIR_STYLES.mkdirs()
+            listOfNotNull(
+                DIR_RUNTIME_MOD, DIR_GAME, DIR_ACCOUNT_SKIN, DIR_ACCOUNT_CAPE, DIR_MULTIRT,
+                DIR_JNA, DIR_COMPONENTS, DIR_MOUSE_POINTER, DIR_BACKGROUND,
+                DIR_CACHE_GAME_DOWNLOADER, DIR_CACHE_MODPACK_DOWNLOADER, DIR_CACHE_MODPACK_EXPORTER,
+                DIR_CACHE_MOD_UPDATER, DIR_CACHE_APP_ICON, DIR_CACHE_HOME_PAGE,
+                DIR_NATIVE_LOGS, DIR_IMAGE_CACHE, DIR_CONTROL_LAYOUTS,
+                DIR_TERRACOTTA, DIR_STYLES,
+            ).forEach(::ensureDirExists)
         }
 
         /**
@@ -133,6 +142,12 @@ class PathManager {
             //不再支持的共用游戏运行日志
             File(DIR_FILES_EXTERNAL, LogName.GAME.fileName).takeIf { it.exists() }?.let {
                 FileUtils.deleteQuietly(it)
+            }
+        }
+
+        private fun ensureDirExists(dir: File) {
+            if (!dir.exists() && !dir.mkdirs()) {
+                Log.w(TAG, "Failed to create directory: ${dir.absolutePath}")
             }
         }
     }

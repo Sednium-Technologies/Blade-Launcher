@@ -71,9 +71,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sednium.bladelauncher.ui.screens.content.elements.DisabledAlpha
+import com.sednium.bladelauncher.ui.theme.BladeMotion
 import kotlinx.coroutines.launch
 
 @Composable
@@ -91,8 +93,8 @@ fun ScalingActionButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale = animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        targetValue = if (isPressed) BladeMotion.TapScale else 1f,
+        animationSpec = BladeMotion.snappySpring(),
         label = "ButtonScale"
     )
 
@@ -127,6 +129,8 @@ fun MarqueeText(
         color = color,
         style = style,
         maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
         textAlign = textAlign
     )
 }
@@ -225,7 +229,8 @@ fun BaseIconTextButton(
             text = text,
             style = style,
             maxLines = maxLines,
-            softWrap = softWrap
+            softWrap = softWrap,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -270,7 +275,12 @@ fun TouchableButton(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = text)
+                Text(
+                    text = text,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

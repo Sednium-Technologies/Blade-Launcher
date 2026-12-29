@@ -39,6 +39,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.sednium.bladelauncher.setting.AllSettings
 import com.sednium.bladelauncher.setting.enums.isLauncherInDarkTheme
+import com.sednium.bladelauncher.ui.components.LocalHazeState
 import com.sednium.bladelauncher.ui.theme.components.activeMaskView
 import com.sednium.bladelauncher.utils.festival.Festival
 import com.sednium.bladelauncher.utils.festival.LocalFestivals
@@ -675,6 +676,7 @@ fun ZalithLauncherTheme(
 
     CompositionLocalProvider(
         LocalBackgroundViewModel provides backgroundViewModel,
+        LocalHazeState provides backgroundViewModel?.takeIf { it.isValid }?.hazeState,
         LocalFestivals provides festivals
     ) {
         MaterialExpressiveTheme(

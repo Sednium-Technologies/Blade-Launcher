@@ -22,7 +22,10 @@ enum class GpuFamily {
     QUALCOMM_ADRENO,
     ARM_MALI,
     POWERVR,
+    SAMSUNG_XCLIPSE,
     INTEL_MESA,
+    AMD_MESA,
+    SWIFTSHADER,
     UNKNOWN
 }
 
@@ -166,6 +169,9 @@ object DeviceHardwareProfiler {
             rLower.contains("adreno") || vLower.contains("qualcomm") -> GpuFamily.QUALCOMM_ADRENO
             rLower.contains("mali") || rLower.contains("immortalis") || vLower.contains("arm") -> GpuFamily.ARM_MALI
             rLower.contains("powervr") || rLower.contains("rogue") || rLower.contains("img") || vLower.contains("imagination") || vLower.contains("img") -> GpuFamily.POWERVR
+            rLower.contains("xclipse") || (vLower.contains("samsung") && (rLower.contains("amd") || rLower.contains("rdna"))) -> GpuFamily.SAMSUNG_XCLIPSE
+            rLower.contains("swiftshader") -> GpuFamily.SWIFTSHADER
+            rLower.contains("radeon") || rLower.contains("amd") || vLower.contains("amd") -> GpuFamily.AMD_MESA
             rLower.contains("intel") || rLower.contains("mesa") || rLower.contains("llvmpipe") || rLower.contains("ranchu") -> GpuFamily.INTEL_MESA
             else -> GpuFamily.UNKNOWN
         }
@@ -203,7 +209,10 @@ object DeviceHardwareProfiler {
             GpuFamily.QUALCOMM_ADRENO -> if (raw.isNotEmpty()) raw else "Adreno"
             GpuFamily.ARM_MALI -> if (raw.isNotEmpty()) raw else "Mali"
             GpuFamily.POWERVR -> if (raw.isNotEmpty()) raw else "PowerVR"
+            GpuFamily.SAMSUNG_XCLIPSE -> if (raw.isNotEmpty()) raw else "Samsung Xclipse"
             GpuFamily.INTEL_MESA -> if (raw.isNotEmpty()) raw else "Intel / Mesa"
+            GpuFamily.AMD_MESA -> if (raw.isNotEmpty()) raw else "AMD / Mesa"
+            GpuFamily.SWIFTSHADER -> if (raw.isNotEmpty()) raw else "SwiftShader"
             GpuFamily.UNKNOWN -> if (raw.isNotEmpty()) raw else "Unknown GPU"
         }
     }
@@ -404,10 +413,27 @@ object DeviceHardwareProfiler {
                     candidates.find { !it.name.contains("Turnip", ignoreCase = true) } ?: candidates.first()
                 }
             }
-            GpuFamily.ARM_MALI, GpuFamily.POWERVR, GpuFamily.INTEL_MESA -> {
+            GpuFamily.ARM_MALI, GpuFamily.POWERVR, GpuFamily.SAMSUNG_XCLIPSE, GpuFamily.INTEL_MESA, GpuFamily.AMD_MESA, GpuFamily.SWIFTSHADER -> {
                 candidates.find { !it.name.contains("Turnip", ignoreCase = true) } ?: candidates.first()
             }
             else -> candidates.first()
+        }
+    }
+
+    fun probeVulkanCapabilitiesSafe(
+        driverPath: String?,
+        nativeDir: String?,
+        cacheDir: String?
+    ): VulkanCapabilities? {
+        return try {
+            VulkanChecker.checkCapabilities(
+                driverPath = driverPath,
+                nativeDir = nativeDir,
+                cacheDir = cacheDir
+            )
+        } catch (t: Throwable) {
+            Logger.warning(TAG, "Safe Vulkan capability probe failed: ${t.message}")
+            null
         }
     }
 
@@ -415,8 +441,11 @@ object DeviceHardwareProfiler {
         return when (getGpuFamily()) {
             GpuFamily.POWERVR -> 4
             GpuFamily.ARM_MALI -> 6
+            GpuFamily.SAMSUNG_XCLIPSE -> 8
             GpuFamily.QUALCOMM_ADRENO -> 10
             GpuFamily.INTEL_MESA -> 8
+            GpuFamily.AMD_MESA -> 8
+            GpuFamily.SWIFTSHADER -> 4
             GpuFamily.UNKNOWN -> 6
         }
     }

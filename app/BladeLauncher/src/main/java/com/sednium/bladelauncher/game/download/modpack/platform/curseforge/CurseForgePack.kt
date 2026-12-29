@@ -34,6 +34,7 @@ import com.sednium.bladelauncher.game.download.modpack.install.ModPackInfoTask
 import com.sednium.bladelauncher.game.download.modpack.platform.PackPlatform
 import com.sednium.bladelauncher.game.version.installed.VersionFolders
 import com.sednium.bladelauncher.utils.file.copyDirectoryContents
+import com.sednium.bladelauncher.utils.file.resolveInside
 import com.sednium.bladelauncher.utils.logging.Logger
 import java.io.File
 import java.io.FileNotFoundException
@@ -64,7 +65,7 @@ class CurseForgePack(
 
         //获取全部需要下载的模组文件
         val totalCount = manifest.files.size
-        val files = manifest.files.mapIndexed { index, manifestFile ->
+        val files = manifest.files.mapIndexedNotNull { index, manifestFile ->
             val modFile = if (manifestFile.fileName.isNullOrBlank() || manifestFile.getFileUrl() == null) {
                 ModFile(
                     getFile = {
@@ -95,8 +96,11 @@ class CurseForgePack(
                                     File(targetFolder, folderName)
                                 } ?: modsFolder
 
+                            val outputFile = File(folder, fileName).resolveInside(folder)
+                                ?: throw IOException("Illegal file name from platform: $fileName")
+
                             ModFile(
-                                outputFile = File(folder, fileName),
+                                outputFile = outputFile,
                                 downloadUrls = url.mapMCIMMirrorUrls(),
                                 sha1 = version.getSHA1()
                             )
@@ -110,8 +114,13 @@ class CurseForgePack(
                     }
                 )
             } else {
+                val outputFile = File(modsFolder, manifestFile.fileName).resolveInside(modsFolder)
+                    ?: run {
+                        Logger.warning(TAG, "Skipped mod with illegal manifest path: ${manifestFile.fileName}")
+                        return@mapIndexedNotNull null
+                    }
                 ModFile(
-                    outputFile = File(modsFolder, manifestFile.fileName),
+                    outputFile = outputFile,
                     downloadUrls = listOf(manifestFile.getFileUrl()!!)
                 )
             }

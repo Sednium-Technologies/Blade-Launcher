@@ -194,23 +194,25 @@ private fun DownloadDialog(
                 usePlatformDefaultWidth = false
             )
         ) {
+            val dialogMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth(
-                        fraction = if (hasDeps) 0.8f else 0.5f
+                        fraction = if (hasDeps) 0.92f else 0.88f
                     )
+                    .heightIn(max = dialogMaxHeight)
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
                     modifier = Modifier
                         .padding(all = 6.dp)
-                        .heightIn(max = maxHeight - 12.dp)
+                        .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
                         .wrapContentHeight(),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = cardColor(false),
-                    contentColor = onCardColor(),
-                    shadowElevation = 6.dp
+                    shape = com.sednium.bladelauncher.ui.theme.BladeRadii.extraLargeShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shadowElevation = com.sednium.bladelauncher.ui.theme.BladeElevation.overlay
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),

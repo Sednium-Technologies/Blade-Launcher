@@ -275,7 +275,12 @@ fun ControlManageScreen(
             AnimatedColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(all = 12.dp),
+                    .padding(
+                        start = 12.dp,
+                        top = 12.dp,
+                        end = 12.dp,
+                        bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                    ),
                 isVisible = isVisible,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) { scope ->
@@ -342,7 +347,12 @@ fun ControlManageScreen(
             AnimatedRow(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(all = 12.dp),
+                    .padding(
+                        start = 12.dp,
+                        top = 12.dp,
+                        end = 12.dp,
+                        bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                    ),
                 isVisible = isVisible
             ) { scope ->
                 AnimatedItem(scope) { xOffset ->
@@ -989,19 +999,22 @@ private fun CreateNewLayoutDialog(
     Dialog(
         onDismissRequest = onDismissRequest
     ) {
+        val dialogMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
-                    .heightIn(max = maxHeight - 12.dp)
+                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
                     .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                shape = com.sednium.bladelauncher.ui.theme.BladeRadii.extraLargeShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                shadowElevation = com.sednium.bladelauncher.ui.theme.BladeElevation.overlay
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

@@ -22,7 +22,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sednium.bladelauncher.game.addons.modloader.ModLoader
+import com.sednium.bladelauncher.utils.file.calculateFileSha1
 import com.sednium.bladelauncher.utils.logging.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 import org.apache.commons.io.FileUtils
 import java.io.File
@@ -30,6 +32,9 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 private const val TAG = "LocalMod"
+
+/** 已禁用的模组的文件后缀 */
+const val DISABLED_MOD_SUFFIX = ".disabled"
 
 /** 本地模组信息 */
 class LocalMod(
@@ -71,24 +76,70 @@ class LocalMod(
     /**
      * 禁用模组
      */
-    fun disable() {
-        val currentPath = file.absolutePath
-        if (file.isDisabled()) return
+    suspend fun disable(): File? {
+        if (file.isDisabled()) return null
 
-        val newFile = File("$currentPath.disabled")
-        if (!file.renameToSafely(newFile)) return
-
-        file = newFile
+        val newFile = File("${file.absolutePath}$DISABLED_MOD_SUFFIX")
+        return toggleTo(newFile)
     }
 
     /**
      * 启用模组
      */
-    fun enable() {
+    suspend fun enable(): File? {
         val newFile = enabledMod(file)
-        if (!file.renameToSafely(newFile)) return
+        if (newFile == file) return null
 
-        file = newFile
+        return toggleTo(newFile)
+    }
+
+    /**
+     * 将当前文件重命名到目标位置
+     *
+     * 目标位置已有同名文件时，比对内容哈希决定合并还是另存
+     */
+    private suspend fun toggleTo(target: File): File? {
+        val current = file
+
+        if (!target.exists()) {
+            if (!current.renameToSafely(target)) return null
+            file = target
+            return null
+        }
+
+        // 检查同名文件是否已存在
+        val sameContent = runCatching {
+            calculateFileSha1(current) == calculateFileSha1(target)
+        }.onFailure {
+            if (it is CancellationException) throw it
+        }.getOrDefault(false)
+
+        if (sameContent) {
+            // 内容一致，保留已有文件，删除当前文件
+            if (!current.delete()) return null
+            return current
+        }
+
+        // 内容不同，以追加序号的方式另存，两个文件都会保留
+        val renamed = uniqueSiblingName(target)
+        if (!current.renameToSafely(renamed)) return null
+        file = renamed
+        return null
+    }
+
+    private fun uniqueSiblingName(target: File): File {
+        val name = target.name
+        val dot = name.lastIndexOf('.')
+        val hasExt = dot > 0 && dot != name.length - 1
+        val base = if (hasExt) name.substring(0, dot) else name
+        val ext = if (hasExt) name.substring(dot) else ""
+
+        var n = 1
+        while (true) {
+            val candidate = File(target.parentFile, "$base ($n)$ext")
+            if (!candidate.exists()) return candidate
+            n++
+        }
     }
 
     private fun File.renameToSafely(dest: File): Boolean {
@@ -110,7 +161,7 @@ class LocalMod(
 /**
  * 模组是否启用
  */
-fun File.isEnabled(): Boolean = !absolutePath.endsWith(".disabled", ignoreCase = true)
+fun File.isEnabled(): Boolean = !absolutePath.endsWith(DISABLED_MOD_SUFFIX, ignoreCase = true)
 
 /**
  * 模组是否禁用
@@ -137,6 +188,6 @@ fun enabledMod(file: File): File {
     if (file.isEnabled()) return file
 
     val currentPath = file.absolutePath
-    val newPath = currentPath.dropLast(".disabled".length)
+    val newPath = currentPath.dropLast(DISABLED_MOD_SUFFIX.length)
     return File(newPath)
 }

@@ -25,6 +25,10 @@ object VulkanZinkRenderer : RendererInterface {
 
     override fun getUniqueIdentifier(): String = "0fa435e2-46df-45c9-906c-b29606aaef00"
 
+    override val mesaBased: Boolean = true
+
+    override val needsZinkDriverOverride: Boolean = true
+
     override fun getRendererName(): String = "Vulkan Zink"
 
     override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {

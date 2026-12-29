@@ -117,7 +117,12 @@ fun ControlSettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScrollWithBar(state = rememberScrollState())
-                .padding(all = 12.dp),
+                .padding(
+                    start = 12.dp,
+                    top = 12.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
             isVisible = isVisible
         ) { scope ->
             AnimatedItem(scope) { yOffset ->
@@ -646,22 +651,14 @@ private fun MousePointerCard(
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
     val context = LocalContext.current
-    var triggerState by remember { mutableIntStateOf(0) }
-    var fileExists by remember { mutableStateOf(false) }
-
-    LaunchedEffect(triggerState) {
-        fileExists = withContext(Dispatchers.IO) { mousePointerFile.exists() }
-    }
+    val fileExists = com.sednium.bladelauncher.ui.components.rememberLocalImageModel(mousePointerFile) != null
 
     MousePointerOperation(
         operation = mouseOperation,
         changeOperation = changeOperation,
         mousePointerFile = mousePointerFile,
         hotspot = hotspot,
-        cursorShape = cursorShape,
-        onRefresh = {
-            triggerState++
-        }
+        cursorShape = cursorShape
     )
 
     val filePicker = rememberLauncherForActivityResult(
@@ -678,11 +675,11 @@ private fun MousePointerCard(
                     task = {
                         context.copyLocalFile(result[0], mousePointerFile)
                         if (!mousePointerFile.isImageFile()) error("The selected file is not an image!")
-                        triggerState++
                         changeOperation(MousePointerOperation.None)
                     },
                     onError = { th ->
                         FileUtils.deleteQuietly(mousePointerFile)
+                        com.sednium.bladelauncher.ui.components.LocalFileRevisions.notifyChanged(mousePointerFile)
                         submitError(
                             ErrorViewModel.ThrowableMessage(
                                 title = context.getString(R.string.error_import_image),
@@ -725,7 +722,6 @@ private fun MousePointerCard(
                     cursorShape = cursorShape,
                     mouseFile = mousePointerFile,
                     centerIcon = true,
-                    triggerRefresh = triggerState,
                     crossfade = true
                 )
 
@@ -769,8 +765,7 @@ private fun MousePointerOperation(
     changeOperation: (MousePointerOperation) -> Unit,
     mousePointerFile: File,
     hotspot: ParcelableSettingUnit<CursorHotspot>,
-    cursorShape: CursorShape,
-    onRefresh: () -> Unit
+    cursorShape: CursorShape
 ) {
     when (operation) {
         is MousePointerOperation.None -> {}
@@ -790,7 +785,7 @@ private fun MousePointerOperation(
         is MousePointerOperation.Reset -> {
             LaunchedEffect(Unit) {
                 FileUtils.deleteQuietly(mousePointerFile)
-                onRefresh()
+                com.sednium.bladelauncher.ui.components.LocalFileRevisions.notifyChanged(mousePointerFile)
                 changeOperation(MousePointerOperation.None)
             }
         }

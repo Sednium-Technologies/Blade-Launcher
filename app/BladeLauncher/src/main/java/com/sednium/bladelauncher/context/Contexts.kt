@@ -111,6 +111,7 @@ fun Context.copyLocalFile(
     contentResolver.openInputStream(uri).use { inputStream ->
         FileUtils.copyToFile(inputStream, outputFile)
     }
+    com.sednium.bladelauncher.ui.components.LocalFileRevisions.notifyChanged(outputFile)
 }
 
 @Throws(IOException::class)

@@ -205,6 +205,17 @@ fun File.child(vararg paths: String): File {
     }
 }
 
+/**
+ * 计算安全的落点
+ *
+ * 解析符号链接与 ".." 段后，若仍在 [baseDir] 内（不含 [baseDir] 本身）则返回解析后的路径，否则返回 null
+ */
+fun File.resolveInside(baseDir: File): File? {
+    val resolved = canonicalFile
+    val basePath = baseDir.canonicalFile.path
+    return resolved.takeIf { it.path.startsWith(basePath + File.separator) }
+}
+
 fun InputStream.readString(): String {
     return use {
         IOUtils.toString(this, StandardCharsets.UTF_8)
@@ -328,8 +339,6 @@ private suspend fun <T : ZipEntryBase> extractZipEntries(
         else -> "$internalPath/"
     }
 
-    val rootPath = outputDir.absoluteFile.toPath().normalize()
-
     val createdDirs = HashSet<String>()
 
     withContext(Dispatchers.IO) {
@@ -346,14 +355,10 @@ private suspend fun <T : ZipEntryBase> extractZipEntries(
             if (relative.isEmpty()) continue
 
             //防止路径穿越
-            if (relative.contains("../") || relative.contains("..\\")) {
-                throw SecurityException("Illegal path traversal detected: $name")
-            }
-
-            val targetFile = File(outputDir, relative)
-            val targetPath = targetFile.toPath().normalize()
-
-            if (!targetPath.startsWith(rootPath)) {
+            val rawTarget = File(outputDir, relative)
+            val targetFile = rawTarget.resolveInside(outputDir)
+            if (targetFile == null) {
+                if (entry.isDirectory && rawTarget.canonicalFile == outputDir.canonicalFile) continue
                 throw SecurityException("Illegal path outside output directory: $name")
             }
 

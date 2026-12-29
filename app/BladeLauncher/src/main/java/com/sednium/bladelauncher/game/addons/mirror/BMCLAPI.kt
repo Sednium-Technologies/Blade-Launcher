@@ -45,8 +45,7 @@ private val REPLACE_MIRROR_HOLDERS = mapOf(
     Pair("http://files.minecraftforge.net/maven", BMCLAPI.MAVEN.url),
     Pair("https://files.minecraftforge.net/maven", BMCLAPI.MAVEN.url),
     Pair("https://maven.minecraftforge.net", BMCLAPI.MAVEN.url),
-    Pair("https://maven.neoforged.net/releases/net/neoforged/forge", BMCLAPI.MAVEN.url + "/net/neoforged/forge"),
-    Pair("https://maven.neoforged.net/releases/net/neoforged/neoforge", BMCLAPI.MAVEN.url + "/net/neoforged/neoforge"),
+    Pair("https://maven.neoforged.net/releases", BMCLAPI.MAVEN.url),
     Pair("http://dl.liteloader.com/versions/versions.json", BMCLAPI.MAVEN.url + "/com/mumfrey/liteloader/versions.json"),
     Pair("http://dl.liteloader.com/versions", BMCLAPI.MAVEN.url),
     Pair("https://meta.fabricmc.net", BMCLAPI.BASE_URL.url + "/fabric-meta"),
@@ -83,7 +82,17 @@ fun String.mapBMCLMirrorUrls(): List<String> {
         }
     }.getOrDefault(MirrorSourceType.OFFICIAL_FIRST)
 
-    return when (type) {
+    return mapBMCLMirrorUrls(type)
+}
+
+internal fun String.mapBMCLMirrorUrls(sourceType: MirrorSourceType): List<String> {
+    val mirrorUrl = REPLACE_MIRROR_HOLDERS.entries.find { (key, _) ->
+        this.startsWith(key)
+    }?.let { (origin, mirror) ->
+        this.replaceFirst(origin, mirror)
+    }
+
+    return when (sourceType) {
         MirrorSourceType.OFFICIAL_FIRST -> listOfNotNull(this, mirrorUrl).distinct()
         MirrorSourceType.MIRROR_FIRST -> listOfNotNull(mirrorUrl, this).distinct()
     }

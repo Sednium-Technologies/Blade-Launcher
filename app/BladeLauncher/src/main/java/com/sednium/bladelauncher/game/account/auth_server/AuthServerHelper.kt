@@ -146,7 +146,14 @@ class AuthServerHelper(
      */
     fun justLogin(context: Context, account: Account): Task {
         fun roleNotFound() { //未找到匹配的ID
-            onFailed(ResponseException(context.getString(R.string.account_other_login_role_not_found)))
+            onFailed(
+                com.sednium.bladelauncher.game.account.AccountLoginException(
+                    com.sednium.bladelauncher.game.account.LoginError.Local(
+                        stage = com.sednium.bladelauncher.game.account.LoginStage.AUTH_SERVER_AUTHENTICATE,
+                        message = context.getString(R.string.account_other_login_role_not_found)
+                    )
+                )
+            )
         }
 
         return login(

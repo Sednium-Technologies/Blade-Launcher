@@ -35,11 +35,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,6 +52,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.sednium.bladelauncher.R
 import com.sednium.bladelauncher.game.download.assets.platform.PlatformClasses
 import com.sednium.bladelauncher.ui.base.BaseScreen
+import com.sednium.bladelauncher.ui.components.AppBottomNavigationBar
 import com.sednium.bladelauncher.ui.components.fadeEdge
 import com.sednium.bladelauncher.ui.screens.NestedNavKey
 import com.sednium.bladelauncher.ui.screens.NormalNavKey
@@ -73,9 +74,9 @@ import com.sednium.bladelauncher.viewmodel.ErrorViewModel
 import com.sednium.bladelauncher.viewmodel.EventViewModel
 import com.sednium.bladelauncher.viewmodel.ModpackImportViewModel
 import com.sednium.bladelauncher.viewmodel.ScreenBackStackViewModel
-
-import com.sednium.bladelauncher.ui.components.AppBottomNavigationBar
-import androidx.compose.runtime.remember
+import dev.chrisbanes.haze.HazePositionStrategy
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 /**
  * 导航至DownloadScreen
@@ -114,29 +115,30 @@ fun DownloadScreen(
                 CategoryItem(NormalNavKey.McModsUpdater(), { CategoryIcon(R.drawable.ic_autorenew, R.string.mc_mods_updater_title) }, R.string.mc_mods_updater_title),
             )
         }
+        val tabContentHazeState = remember {
+            HazeState().apply { positionStrategy = HazePositionStrategy.Auto }
+        }
 
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
+        Box(modifier = Modifier.fillMaxSize()) {
+            NavigationUI(
+                key = key,
+                backScreenViewModel = backScreenViewModel,
+                eventViewModel = eventViewModel,
+                modpackImportViewModel = modpackImportViewModel,
+                submitError = submitError,
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                NavigationUI(
-                    key = key,
-                    backScreenViewModel = backScreenViewModel,
-                    eventViewModel = eventViewModel,
-                    modpackImportViewModel = modpackImportViewModel,
-                    submitError = submitError,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                    .fillMaxSize()
+                    .hazeSource(tabContentHazeState)
+            )
 
             AppBottomNavigationBar(
                 items = downloadsList,
                 currentKey = backScreenViewModel.downloadScreen.currentKey,
+                hazeState = tabContentHazeState,
                 onNavigate = { itemKey ->
                     key.backStack.navigateOnce(itemKey)
-                }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }
@@ -164,8 +166,8 @@ private fun NavigationUI(
             onBack = {
                 onBack(backStack)
             },
-            transitionSpec = rememberTransitionSpec(),
-            popTransitionSpec = rememberTransitionSpec(),
+            transitionSpec = rememberTransitionSpec(isPop = false),
+            popTransitionSpec = rememberTransitionSpec(isPop = true),
             entryProvider = entryProvider {
                 entry<NestedNavKey.DownloadGame> { key ->
                     DownloadGameScreen(

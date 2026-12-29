@@ -108,7 +108,8 @@ fun VersionOverViewScreen(
         var refreshVersionIcon by remember { mutableIntStateOf(0) }
 
         val context = LocalContext.current
-        var iconFileExists by remember { mutableStateOf(VersionsManager.getVersionIconFile(version).exists()) }
+        val iconFile = remember(version) { VersionsManager.getVersionIconFile(version) }
+        val iconFileExists = com.sednium.bladelauncher.ui.components.rememberLocalImageModel(iconFile) != null
 
         var versionsOperation by remember { mutableStateOf<VersionsOperation>(VersionsOperation.None) }
         VersionsOperation(
@@ -116,10 +117,9 @@ fun VersionOverViewScreen(
             updateOperation = { versionsOperation = it },
             submitError = submitError,
             resetIcon = {
-                val iconFile = VersionsManager.getVersionIconFile(version)
                 FileUtils.deleteQuietly(iconFile)
+                com.sednium.bladelauncher.ui.components.LocalFileRevisions.notifyChanged(iconFile)
                 refreshVersionIcon++
-                iconFileExists = iconFile.exists()
             },
             setVersionSummary = { value ->
                 version.getVersionConfig().apply {
@@ -134,7 +134,12 @@ fun VersionOverViewScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScrollWithBar(state = rememberScrollState())
-                .padding(all = 12.dp),
+                .padding(
+                    start = 12.dp,
+                    top = 12.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
             isVisible = isVisible
         ) { scope ->
             AnimatedItem(scope) { yOffset ->
@@ -146,7 +151,6 @@ fun VersionOverViewScreen(
                     submitError = submitError,
                     refreshKey = refreshVersionIcon,
                     onIconPicked = {
-                        iconFileExists = VersionsManager.getVersionIconFile(version).exists()
                         versionsOperation = VersionsOperation.None
                         refreshVersionIcon++
                     },
@@ -210,7 +214,7 @@ private fun VersionInfoLayout(
     resetIcon: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val iconFile = remember {
+    val iconFile = remember(version) {
         VersionsManager.getVersionIconFile(version)
     }
 
@@ -258,6 +262,7 @@ private fun VersionInfoLayout(
                                     onError = { e ->
                                         Logger.error(TAG, "Failed to import icon!", e)
                                         FileUtils.deleteQuietly(iconFile)
+                                        com.sednium.bladelauncher.ui.components.LocalFileRevisions.notifyChanged(iconFile)
                                         submitError(
                                             ErrorViewModel.ThrowableMessage(
                                                 title = context.getString(R.string.error_import_image),

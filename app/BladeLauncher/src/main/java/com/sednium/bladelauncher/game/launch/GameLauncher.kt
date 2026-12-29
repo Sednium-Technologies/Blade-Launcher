@@ -29,6 +29,7 @@ import com.sednium.bladelauncher.ZLApplication
 import com.sednium.bladelauncher.bridge.LoggerBridge.append
 import com.sednium.bladelauncher.bridge.LoggerBridge.appendTitle
 import com.sednium.bladelauncher.bridge.ZLBridge
+import com.sednium.bladelauncher.components.jre.Jre
 import com.sednium.bladelauncher.context.readAssetFile
 import com.sednium.bladelauncher.game.account.Account
 import com.sednium.bladelauncher.game.account.AccountType
@@ -225,6 +226,9 @@ class GameLauncher(
                 task.run()
             }
         }
+        if (!RuntimesManager.isRuntimeExists(javaRuntime)) {
+            throw RuntimeException("Selected runtime is broken!")
+        }
 
         // 自动检查并自愈缺失的 LWJGL native 库
         val lwjglFile = File(lwjglNativesDir, "liblwjgl.so")
@@ -313,15 +317,21 @@ class GameLauncher(
 
     /**
      * 获取Java运行环境名称，
-     * 如果版本独立设置了运行环境，则直接选定它；
-     * 如果版本未设置，则根据全局设置或自动选择
+     * 如果版本独立设置了有效的运行环境，则直接选定它；
+     * 如果版本未设置或环境失效，则根据全局设置、内置环境或自动选择
      */
     private fun getRuntime(): String {
-        val versionRuntime = version.getJavaRuntime().takeIf { it.isNotEmpty() } ?: ""
-        if (versionRuntime.isNotEmpty()) return versionRuntime
+        val versionRuntime = version.getJavaRuntime()
+        var runtime = versionRuntime.ifEmpty { AllSettings.javaRuntime.getValue() }
 
-        val runtime = AllSettings.javaRuntime.getValue()
-        val pickedRuntime = RuntimesManager.loadRuntime(runtime)
+        if (!RuntimesManager.isRuntimeExists(runtime)) {
+            // 全局或版本设置中的环境不存在、已损坏时，回退到内置 Internal-8，并沿用下面的自动选择逻辑
+            runtime = Jre.JRE_8.jreName
+        } else if (versionRuntime.isNotEmpty()) {
+            return runtime
+        }
+
+        val pickedRuntime = RuntimesManager.forceReload(runtime)
 
         if (AllSettings.autoPickJavaRuntime.getValue()) {
             val loaderInfo = version.getVersionInfo()?.loaderInfo
@@ -419,13 +429,19 @@ private fun setRendererEnv(envMap: MutableMap<String, String>, context: android.
 
     if (RendererPluginManager.selectedRendererPlugin != null) return
 
-    if (!rendererId.startsWith("opengles")) {
-        envMap["MESA_LOADER_DRIVER_OVERRIDE"] = "zink"
+    if (renderer.mesaBased) {
+        // Mesa 系渲染器的 OSMesa 桥依据该变量定位 Mesa 库
+        envMap["LIB_MESA_NAME"] = loadGraphicsLibrary() ?: "null"
         envMap["MESA_GLSL_CACHE_DIR"] = PathManager.DIR_CACHE.absolutePath
+    }
+
+    if (renderer.needsZinkDriverOverride) {
+        envMap["MESA_LOADER_DRIVER_OVERRIDE"] = "zink"
+        envMap["MESA_GL_VERSION_OVERRIDE"] = "4.6"
+        envMap["MESA_GLSL_VERSION_OVERRIDE"] = "460"
         envMap["force_glsl_extensions_warn"] = "true"
         envMap["allow_higher_compat_version"] = "true"
         envMap["allow_glsl_extension_directive_midshader"] = "true"
-        envMap["LIB_MESA_NAME"] = loadGraphicsLibrary() ?: "null"
     }
 
     if (!envMap.containsKey("LIBGL_ES")) {

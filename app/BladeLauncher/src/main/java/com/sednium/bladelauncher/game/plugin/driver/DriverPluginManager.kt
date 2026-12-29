@@ -55,14 +55,16 @@ object DriverPluginManager: ApkPluginManager() {
     }
 
     @JvmStatic
-    fun getDriver(): Driver = if (::currentDriver.isInitialized) currentDriver else (driverList.find { it.id != "auto" } ?: driverList.firstOrNull() ?: Driver(
-        id = "default turnip",
-        appName = "",
-        appVersion = "",
-        name = "Turnip",
-        path = "",
-        isLauncher = true
-    ))
+    fun getDriver(): Driver = if (::currentDriver.isInitialized) currentDriver else (
+        driverList.find { it.id != "auto" } ?: driverList.firstOrNull() ?: Driver(
+            id = "default",
+            appName = "",
+            appVersion = "",
+            name = "Default",
+            path = "",
+            isLauncher = true
+        )
+    )
 
     /**
      * 初始化驱动器

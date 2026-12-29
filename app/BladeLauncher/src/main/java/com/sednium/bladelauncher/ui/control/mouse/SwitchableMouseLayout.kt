@@ -40,7 +40,6 @@ import com.sednium.bladelauncher.setting.AllSettings
 import com.sednium.bladelauncher.setting.enums.MouseControlMode
 import com.sednium.bladelauncher.ui.control.gamepad.GamepadStickCameraListener
 import com.sednium.bladelauncher.utils.device.PhysicalMouseChecker
-import com.sednium.bladelauncher.utils.file.ifExists
 import com.sednium.bladelauncher.viewmodel.GamepadViewModel
 
 /**
@@ -223,7 +222,7 @@ fun SwitchableMouseLayout(
                 ),
                 cursorShape = cursorShape,
                 mouseSize = mouseSize,
-                mouseFile = getMouseFile(cursorShape).ifExists(),
+                mouseFile = getMouseFile(cursorShape),
             )
         }
 

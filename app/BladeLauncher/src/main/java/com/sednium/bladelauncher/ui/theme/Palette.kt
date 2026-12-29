@@ -19,16 +19,14 @@
 package com.sednium.bladelauncher.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.sednium.bladelauncher.setting.enums.isLauncherInDarkTheme
 import com.sednium.bladelauncher.ui.components.influencedByBackgroundColor
 
 /** 应用整体背景的颜色 */
 @Composable
-fun backgroundColor(): Color = MaterialTheme.colorScheme.surfaceContainer
+fun backgroundColor(): Color = MaterialTheme.colorScheme.background
 @Composable
 fun onBackgroundColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -43,7 +41,11 @@ fun onBackgroundColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 fun cardColor(
     influencedByBackground: Boolean = true
 ): Color = influencedByBackgroundColor(
-    color = MaterialTheme.colorScheme.surfaceBright,
+    color = if (isLauncherInDarkTheme()) {
+        MaterialTheme.colorScheme.surfaceContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceBright
+    },
     enabled = influencedByBackground
 )
 @Composable
@@ -53,7 +55,7 @@ fun onCardColor(): Color = MaterialTheme.colorScheme.onSurface
  */
 @Composable
 fun cardTitleColor(
-    alpha: Float = 0.5f
+    alpha: Float = 0.55f
 ): Color = MaterialTheme.colorScheme.surface.copy(alpha = alpha)
 
 /**
@@ -67,9 +69,9 @@ fun itemColor(
 ): Color {
     return influencedByBackgroundColor(
         color = if (isDark) {
-            MaterialTheme.colorScheme.surfaceVariant
+            MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
-            MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+            MaterialTheme.colorScheme.surface
         },
         enabled = influencedByBackground
     )

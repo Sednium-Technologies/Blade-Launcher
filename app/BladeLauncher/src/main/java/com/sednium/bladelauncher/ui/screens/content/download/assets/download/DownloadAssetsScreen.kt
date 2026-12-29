@@ -466,7 +466,12 @@ private fun Versions(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        top = 6.dp,
+                        end = 12.dp,
+                        bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                    ),
                     state = scrollState
                 ) {
                     items(versions.result) { info ->
@@ -519,7 +524,12 @@ private fun ProjectInfo(
             is DownloadAssetsState.Getting -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(all = 12.dp),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        top = 12.dp,
+                        end = 12.dp,
+                        bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                    ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     //图标、标题、简介的骨架
@@ -571,7 +581,12 @@ private fun ProjectInfo(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(all = 12.dp),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        top = 12.dp,
+                        end = 12.dp,
+                        bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                    ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     //图标、标题、简介

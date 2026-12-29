@@ -730,7 +730,9 @@ private fun VersionManagerLayout(
                         .basicMarquee(iterations = Int.MAX_VALUE),
                     text = stringResource(R.string.versions_manage_no_versions),
                     style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             } else {
                 Column(
@@ -742,14 +744,18 @@ private fun VersionManagerLayout(
                         modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                         text = version.getVersionName(),
                         style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (version.isValid()) {
                         Text(
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
                             text = version.getVersionSummary(),
                             style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

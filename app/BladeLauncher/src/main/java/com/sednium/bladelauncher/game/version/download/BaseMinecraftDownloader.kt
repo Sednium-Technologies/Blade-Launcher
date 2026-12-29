@@ -30,6 +30,8 @@ import com.sednium.bladelauncher.game.versioninfo.models.VersionManifest.Version
 import com.sednium.bladelauncher.utils.classes.Quadruple
 import com.sednium.bladelauncher.utils.file.ensureDirectory
 import com.sednium.bladelauncher.utils.file.ensureParentDirectory
+import com.sednium.bladelauncher.utils.file.resolveInside
+import com.sednium.bladelauncher.utils.logging.Logger
 import com.sednium.bladelauncher.utils.string.isNotEmptyOrBlank
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -180,7 +182,12 @@ class BaseMinecraftDownloader(
                     Quadruple(library.sha1, url, library.size, isDownloadable)
                 }
 
-                scheduleDownload(url.mapBMCLMirrorUrls(), sha1, File(targetDir, artifactPath), size, isDownloadable)
+                val targetFile = File(targetDir, artifactPath).resolveInside(targetDir)
+                if (targetFile == null) {
+                    com.sednium.bladelauncher.utils.logging.Logger.warning(DOWNLOADER_TAG, "Skipped library outside target dir: ${library.name}")
+                    return@forEach
+                }
+                scheduleDownload(url.mapBMCLMirrorUrls(), sha1, targetFile, size, isDownloadable)
             }
         }
     }

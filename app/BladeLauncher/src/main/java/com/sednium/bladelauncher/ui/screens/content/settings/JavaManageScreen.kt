@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,6 +70,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.sednium.bladelauncher.R
@@ -88,6 +90,7 @@ import com.sednium.bladelauncher.ui.components.EdgeDirection
 import com.sednium.bladelauncher.ui.components.IconTextButton
 import com.sednium.bladelauncher.ui.components.SimpleAlertDialog
 import com.sednium.bladelauncher.ui.components.fadeEdge
+import com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight
 import com.sednium.bladelauncher.ui.screens.NestedNavKey
 import com.sednium.bladelauncher.ui.screens.NormalNavKey
 import com.sednium.bladelauncher.ui.screens.TitledNavKey
@@ -95,13 +98,18 @@ import com.sednium.bladelauncher.ui.screens.content.elements.ImportMultipleFileB
 import com.sednium.bladelauncher.ui.screens.content.elements.ImportSingleFileButton
 import com.sednium.bladelauncher.ui.screens.content.settings.layouts.CardPosition
 import com.sednium.bladelauncher.ui.screens.content.settings.layouts.SettingsCard
+import com.sednium.bladelauncher.ui.theme.BladeRadii
+import com.sednium.bladelauncher.ui.theme.BladeSpacing
 import com.sednium.bladelauncher.ui.theme.itemColor
 import com.sednium.bladelauncher.ui.theme.onItemColor
+import com.sednium.bladelauncher.ui.theme.tabular
 import com.sednium.bladelauncher.utils.animation.getAnimateTween
 import com.sednium.bladelauncher.utils.animation.getItemInitialScale
 import com.sednium.bladelauncher.utils.animation.swapAnimateDpAsState
 import com.sednium.bladelauncher.utils.device.Architecture
+import com.sednium.bladelauncher.utils.file.InvalidFilenameException
 import com.sednium.bladelauncher.utils.file.checkExtensionOrThrow
+import com.sednium.bladelauncher.utils.file.checkFilenameValidity
 import com.sednium.bladelauncher.utils.string.getMessageOrToString
 import com.sednium.bladelauncher.utils.string.throwableToString
 import com.sednium.bladelauncher.viewmodel.ErrorViewModel
@@ -238,7 +246,12 @@ fun JavaManageScreen(
                         state = scrollState.scrollIndicatorState,
                         orientation = Orientation.Vertical,
                     ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = 6.dp,
+                    end = 12.dp,
+                    bottom = BladeSpacing.floatingNavClearance
+                ),
                 state = scrollState,
             ) {
                 items(runtimes) { runtime ->
@@ -324,6 +337,12 @@ private fun progressRuntimeUri(
 
     val name = context.getFileName(uri) ?: run {
         showError(message = context.getString(R.string.multirt_runtime_import_failed_file_name))
+        return
+    }
+    try {
+        checkFilenameValidity(name)
+    } catch (e: InvalidFilenameException) {
+        showError(message = e.getMessageOrToString())
         return
     }
     TaskSystem.submitTask(
@@ -460,8 +479,14 @@ private fun JdkDownloadDialog(
     val coroutineScope = rememberCoroutineScope()
     val downloadingMap by JdkDownloadManager.downloadingVersions.collectAsState()
 
+    val dialogMaxHeight = rememberDialogMaxHeight()
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.imePadding(),
+        shape = BladeRadii.extraLargeShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Column {
                 Text(
@@ -480,13 +505,12 @@ private fun JdkDownloadDialog(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 420.dp),
+                    .heightIn(max = (dialogMaxHeight * 0.65f).coerceAtMost(420.dp)),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(JdkDownloadManager.availableJdks) { jdkItem ->
                     val isInstalled = JdkDownloadManager.isJdkInstalled(jdkItem.majorVersion)
-                    val progress = downloadingMap[jdkItem.majorVersion]
-                    val isDownloading = progress != null
+                    val progressValue = downloadingMap[jdkItem.majorVersion]
 
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -513,7 +537,8 @@ private fun JdkDownloadDialog(
                                         text = jdkItem.title,
                                         style = MaterialTheme.typography.titleSmall,
                                         maxLines = 1,
-                                        softWrap = false
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Surface(
                                         shape = MaterialTheme.shapes.small,
@@ -557,10 +582,10 @@ private fun JdkDownloadDialog(
                                             )
                                         }
                                     }
-                                } else if (isDownloading) {
+                                } else if (progressValue != null) {
                                     Text(
-                                        text = "${((progress ?: 0f) * 100).toInt()}%",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        text = "${(progressValue * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelMedium.tabular(),
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         softWrap = false
@@ -612,13 +637,13 @@ private fun JdkDownloadDialog(
 
                             Text(
                                 text = "Target: ${jdkItem.recommendedMc}",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
                                 color = MaterialTheme.colorScheme.primary
                             )
 
-                            if (isDownloading) {
+                            if (progressValue != null) {
                                 LinearProgressIndicator(
-                                    progress = { progress ?: 0f },
+                                    progress = { progressValue },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -629,7 +654,12 @@ private fun JdkDownloadDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.generic_close))
+                Text(
+                    text = stringResource(R.string.generic_close),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     )

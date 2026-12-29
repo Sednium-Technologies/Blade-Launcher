@@ -89,8 +89,8 @@ object MobileGluesConfig {
 
     fun getConfigDir(context: Context): File = File(context.filesDir, "MG")
 
-    fun toJson(settings: Settings): JSONObject {
-        return JSONObject().apply {
+    internal fun toConfigMap(settings: Settings): Map<String, Any> {
+        return buildMap {
             put(KEY_ENABLE_ANGLE, if (settings.enableAngle) 1 else 0)
             put(KEY_MAX_GLSL_CACHE_SIZE, settings.maxGlslCacheSize.coerceIn(0, 512))
             put(KEY_IGNORE_ERROR, settings.ignoreError.coerceIn(0, 2))
@@ -100,9 +100,21 @@ object MobileGluesConfig {
             // v2.0.1.1 replaced multidrawMode with multidrawOrder (JSON array of backends).
             // Omit when "auto" so MobileGlues uses its built-in optimal order.
             if (settings.multidrawOrder != "auto") {
-                val order = JSONArray()
-                order.put(settings.multidrawOrder)
-                put(KEY_MULTIDRAW_ORDER, order)
+                put(KEY_MULTIDRAW_ORDER, listOf(settings.multidrawOrder))
+            }
+        }
+    }
+
+    fun toJson(settings: Settings): JSONObject {
+        return JSONObject().apply {
+            toConfigMap(settings).forEach { (key, value) ->
+                if (value is List<*>) {
+                    val order = JSONArray()
+                    value.forEach { order.put(it) }
+                    put(key, order)
+                } else {
+                    put(key, value)
+                }
             }
         }
     }

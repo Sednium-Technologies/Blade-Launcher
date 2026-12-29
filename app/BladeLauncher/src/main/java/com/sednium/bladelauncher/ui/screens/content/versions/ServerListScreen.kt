@@ -687,7 +687,12 @@ private fun ServerListBody(
                     state = scrollState.scrollIndicatorState,
                     orientation = Orientation.Vertical,
                 ),
-                contentPadding = PaddingValues(all = 12.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = 12.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 state = scrollState,
             ) {
@@ -1051,6 +1056,17 @@ private fun ServerIcon(
     size: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val sizeModifier = modifier.size(size)
+
+    if (server.icon == null) {
+        Image(
+            modifier = sizeModifier,
+            painter = painterResource(R.drawable.ic_unknown_icon),
+            contentDescription = null
+        )
+        return
+    }
+
     val context = LocalContext.current
 
     val density = LocalDensity.current
@@ -1071,7 +1087,6 @@ private fun ServerIcon(
     )
 
     val state by painter.state.collectAsStateWithLifecycle()
-    val sizeModifier = modifier.size(size)
 
     when (state) {
         AsyncImagePainter.State.Empty -> {

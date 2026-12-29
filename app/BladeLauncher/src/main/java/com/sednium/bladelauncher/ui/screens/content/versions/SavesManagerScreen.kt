@@ -527,7 +527,12 @@ private fun SavesList(
                     state = scrollState.scrollIndicatorState,
                     orientation = Orientation.Vertical,
                 ),
-                contentPadding = PaddingValues(all = 12.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = 12.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 state = scrollState,
             ) {
@@ -741,16 +746,11 @@ private fun SaveIcon(
         File(saveData.saveFile, "icon.png")
     }
 
-    val model = remember(iconFile, triggerRefresh) {
-        iconFile.takeIf { it.exists() && it.isFile } ?: R.drawable.ic_unknown_save
-    }
-
-    AsyncImage(
-        model = model,
-        contentDescription = null,
-        alignment = Alignment.Center,
-        contentScale = ContentScale.Fit,
-        modifier = modifier
+    com.sednium.bladelauncher.ui.components.LocalImage(
+        model = com.sednium.bladelauncher.ui.components.rememberLocalImageModel(iconFile, triggerRefresh),
+        modifier = modifier,
+        fallback = painterResource(R.drawable.ic_unknown_save),
+        contentScale = ContentScale.Fit
     )
 }
 

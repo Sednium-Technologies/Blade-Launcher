@@ -490,9 +490,7 @@ fun ByteArrayIcon(
     icon: ByteArray?,
     colorFilter: ColorFilter? = null
 ) {
-    val context = LocalContext.current
-
-    val model = remember(triggerRefresh, context) {
+    val model = remember(icon, defaultIcon, triggerRefresh) {
         icon ?: defaultIcon
     }
 

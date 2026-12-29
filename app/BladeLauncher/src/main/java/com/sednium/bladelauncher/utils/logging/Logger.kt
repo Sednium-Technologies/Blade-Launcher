@@ -23,7 +23,6 @@ import android.util.Log
 import com.sednium.bladelauncher.BuildKeys
 import com.sednium.bladelauncher.path.PathManager
 import com.sednium.bladelauncher.setting.AllSettings
-import com.sednium.bladelauncher.utils.file.zipDirectory
 import com.sednium.bladelauncher.utils.printLauncherInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,14 +64,15 @@ object Logger : CoroutineScope {
      */
     fun initialize(context: Context) {
         PACKAGE_PREFIX = "${context.packageName}."
+        val launcherLogsDir = PathManager.getLauncherLogsDir(context)
 
         if (!isInitialized.compareAndSet(false, true)) return
 
         launch(Dispatchers.IO) {
             //由于安卓不存在“退出”这种设置
             //所以清理旧的日志的工作需要放到初始化阶段
-            deleteOldLogs()
-            setupLogWriter()
+            deleteOldLogs(launcherLogsDir)
+            setupLogWriter(launcherLogsDir)
 
             printLauncherInfo()
 
@@ -90,9 +90,9 @@ object Logger : CoroutineScope {
         }
     }
 
-    private suspend fun setupLogWriter() = withContext(Dispatchers.IO) {
+    private suspend fun setupLogWriter(dirPath: File) = withContext(Dispatchers.IO) {
         try {
-            currentLogFile = createLogFile()
+            currentLogFile = createLogFile(dirPath)
             logWriter = PrintWriter(currentLogFile!!.writer())
         } catch (e: IOException) {
             val logMessage = LogMessage(
@@ -107,18 +107,17 @@ object Logger : CoroutineScope {
         }
     }
 
-    private fun createLogFile(): File {
+    private fun createLogFile(dirPath: File): File {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US)
         var file: File
         var counter = 0
 
         do {
             val suffix = if (counter == 0) "" else ".$counter"
-            file = File(PathManager.DIR_LAUNCHER_LOGS, "log_${dateFormat.format(Date())}$suffix.log")
+            file = File(dirPath, "log_${dateFormat.format(Date())}$suffix.log")
             counter++
-        } while (file.exists())
+        } while (!file.createNewFile())
 
-        file.createNewFile()
         return file
     }
 
@@ -178,8 +177,8 @@ object Logger : CoroutineScope {
         }
     }
 
-    private suspend fun deleteOldLogs() = withContext(Dispatchers.IO) {
-        PathManager.DIR_LAUNCHER_LOGS.listFiles()?.let { files ->
+    private suspend fun deleteOldLogs(dirPath: File) = withContext(Dispatchers.IO) {
+        dirPath.listFiles()?.let { files ->
             val cutoff = System.currentTimeMillis() - logRetentionDays * 86400000L
             files.filter {
                 //过滤出日期超过指定天数的日志文件
@@ -218,18 +217,6 @@ object Logger : CoroutineScope {
 
         launch {
             channel.send(logMessage)
-        }
-    }
-
-    /**
-     * 打包所有日志文件
-     */
-    suspend fun pack(target: File) {
-        withContext(Dispatchers.IO) {
-            zipDirectory(
-                sourceDir = PathManager.DIR_LAUNCHER_LOGS,
-                outputZipFile = target
-            )
         }
     }
 }

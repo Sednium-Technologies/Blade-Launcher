@@ -718,7 +718,12 @@ private fun ScreenshotGrid(
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 160.dp),
                 modifier = modifier,
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = 12.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -819,8 +824,8 @@ private fun ScreenshotItemLayout(
                     }
                 )
         ) {
-            AsyncImage(
-                model = info.file,
+            com.sednium.bladelauncher.ui.components.LocalImage(
+                model = com.sednium.bladelauncher.ui.components.rememberLocalImageModel(info.file),
                 contentDescription = info.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

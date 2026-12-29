@@ -25,12 +25,8 @@ import com.sednium.bladelauncher.coroutine.Task
 import com.sednium.bladelauncher.coroutine.TaskSystem
 import com.sednium.bladelauncher.game.account.Account
 import com.sednium.bladelauncher.game.account.AccountsManager
-import com.sednium.bladelauncher.game.account.auth_server.ResponseException
 import com.sednium.bladelauncher.game.account.isLocalAccount
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException
-import com.sednium.bladelauncher.game.account.microsoft.NotPurchasedMinecraftException
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException
-import com.sednium.bladelauncher.game.account.microsoft.toLocal
+import com.sednium.bladelauncher.game.account.toLoginErrorMessage
 import com.sednium.bladelauncher.game.version.download.DownloadMode
 import com.sednium.bladelauncher.game.version.download.MinecraftDownloader
 import com.sednium.bladelauncher.game.version.installed.GraphicsApi
@@ -43,14 +39,9 @@ import com.sednium.bladelauncher.utils.GSON
 import com.sednium.bladelauncher.utils.file.readText
 import com.sednium.bladelauncher.utils.logging.Logger
 import com.sednium.bladelauncher.utils.network.isNetworkAvailable
-import com.sednium.bladelauncher.utils.network.toLocal
 import com.sednium.bladelauncher.viewmodel.ErrorViewModel
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.ConnectException
-import java.net.UnknownHostException
-import java.nio.channels.UnresolvedAddressException
 import java.util.zip.ZipFile
 
 private const val TAG = "LaunchGame"
@@ -210,21 +201,7 @@ object LaunchGame {
                     AccountsManager.suspendSaveAccount(acc)
                 },
                 onFailed = { error ->
-                    val message: String = when (error) {
-                        is NotPurchasedMinecraftException -> toLocal(context)
-                        is MinecraftProfileException -> error.toLocal(context)
-                        is XboxLoginException -> error.toLocal(context)
-                        is ResponseException -> error.responseMessage
-                        is HttpRequestTimeoutException -> context.getString(R.string.error_timeout)
-                        is UnknownHostException, is UnresolvedAddressException -> context.getString(R.string.error_network_unreachable)
-                        is ConnectException -> context.getString(R.string.error_connection_failed)
-                        is io.ktor.client.plugins.ResponseException -> error.toLocal(context)
-                        else -> {
-                            Logger.error(TAG, "An unknown exception was caught!", error)
-                            val errorMessage = error.localizedMessage ?: error.message ?: error::class.qualifiedName ?: "Unknown error"
-                            context.getString(R.string.empty_holder, errorMessage)
-                        }
-                    }
+                    val message: String = error.toLoginErrorMessage(context)
 
                     submitError(
                         ErrorViewModel.ThrowableMessage(

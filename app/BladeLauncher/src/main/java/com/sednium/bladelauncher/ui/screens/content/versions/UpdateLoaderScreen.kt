@@ -524,7 +524,12 @@ fun UpdateLoaderScreen(
                     orientation = Orientation.Vertical,
                 ),
             isVisible = isVisible,
-            contentPadding = PaddingValues(all = 12.dp),
+            contentPadding = PaddingValues(
+                start = 12.dp,
+                top = 12.dp,
+                end = 12.dp,
+                bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+            ),
             state = scrollState,
         ) { scope ->
             animatedItem(scope) { yOffset ->

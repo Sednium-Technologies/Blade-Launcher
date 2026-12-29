@@ -106,7 +106,9 @@ open class MultiMCPack(
                         } ?: File(minecraftDir, "icon.png")
                         
                         if (iconFile.exists() && iconFile.isFile) {
-                            iconFile.copyTo(VersionsManager.getVersionIconFile(versionFolder))
+                            val targetIconFile = VersionsManager.getVersionIconFile(versionFolder)
+                            iconFile.copyTo(targetIconFile)
+                            com.sednium.bladelauncher.ui.components.LocalFileRevisions.notifyChanged(targetIconFile)
                             //成功复制后，原本有的图标应该被删除
                             iconFile.delete()
                         }

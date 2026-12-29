@@ -30,6 +30,7 @@ import com.sednium.bladelauncher.game.renderer.renderers.VirGLRenderer
 import com.sednium.bladelauncher.game.renderer.renderers.VulkanZinkRenderer
 import com.sednium.bladelauncher.utils.device.Architecture
 import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
+import com.sednium.bladelauncher.utils.device.HardwareProbeEngine
 import com.sednium.bladelauncher.utils.device.checkVulkanSupport
 import com.sednium.bladelauncher.utils.logging.Logger
 
@@ -76,11 +77,26 @@ object Renderers {
         val deviceHasVulkan = checkVulkanSupport(context.packageManager)
         // Currently, only 32-bit x86 does not have the Zink binary
         val deviceHasZinkBinary = !(Architecture.is32BitsDevice && Architecture.isx86Device())
+        val abi = HardwareProbeEngine.normalizeAbi(
+            when (Architecture.getRunningAppArch()) {
+                Architecture.ARCH_ARM64 -> "arm64-v8a"
+                Architecture.ARCH_ARM -> "armeabi-v7a"
+                Architecture.ARCH_X86_64 -> "x86_64"
+                Architecture.ARCH_X86 -> "x86"
+                else -> Architecture.getDevicePrimaryAbi()
+            }
+        )
+        val libCheck = RendererCompatibilityEngine.nativeLibsPredicateForContext(context, abi)
 
         val compatibleRenderers1: MutableList<RendererInterface> = mutableListOf()
         renderers.forEach { renderer ->
             if (renderer.getRendererId().contains("vulkan") && !deviceHasVulkan) return@forEach
             if (renderer.getRendererId().contains("zink") && !deviceHasZinkBinary) return@forEach
+            val missing = RendererCompatibilityEngine.missingNativeLibs(renderer, abi, libCheck)
+            if (missing.isNotEmpty()) {
+                Logger.info(TAG, "Skipping renderer ${renderer.getRendererName()} on $abi; missing: ${missing.joinToString()}")
+                return@forEach
+            }
             compatibleRenderers1.add(renderer)
         }
 
@@ -94,6 +110,26 @@ object Renderers {
         val rendererPair = Pair(RenderersList(rendererIdentifiers, rendererNames), compatibleRenderers1)
         compatibleRenderers = rendererPair
         rendererPair
+    }
+
+    /**
+     * Evaluates compatibility of [renderer] against the cached or fast-fallback hardware profile.
+     */
+    fun assessCompatibility(
+        context: Context,
+        renderer: RendererInterface,
+        minecraftVersion: String? = null,
+        selectedJavaVersion: Int? = null
+    ): RendererCompatibility {
+        val probe = HardwareProbeEngine.getCachedOrQuickFallback(context)
+        val libCheck = RendererCompatibilityEngine.nativeLibsPredicateForContext(context, probe.cpuAbi)
+        return RendererCompatibilityEngine.assess(
+            renderer = renderer,
+            probe = probe,
+            targetMinecraftVersion = minecraftVersion,
+            selectedJavaVersion = selectedJavaVersion,
+            availableNativeLibs = libCheck
+        )
     }
 
     /**
@@ -135,6 +171,18 @@ object Renderers {
         minecraftVersion: String? = null
     ) {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
+        if (!retryToFirstOnFailure && uniqueIdentifier.isNotEmpty() && uniqueIdentifier != "auto") {
+            val matched = getCompatibleRenderers(context).second.find {
+                it.getUniqueIdentifier() == uniqueIdentifier || it.getRendererId() == uniqueIdentifier
+            }
+            if (matched == null) {
+                Logger.warning(TAG, "Requested renderer '$uniqueIdentifier' not found and retryToFirstOnFailure=false")
+                return
+            }
+            currentRenderer = matched
+            Logger.info(TAG, "Current renderer set to: ${matched.getRendererName()} (${matched.getUniqueIdentifier()}) for requested: $uniqueIdentifier (mc=$minecraftVersion)")
+            return
+        }
         val resolved = DeviceHardwareProfiler.resolveRenderer(context, uniqueIdentifier, minecraftVersion)
         currentRenderer = resolved
         Logger.info(TAG, "Current renderer set to: ${resolved.getRendererName()} (${resolved.getUniqueIdentifier()}) for requested: $uniqueIdentifier (mc=$minecraftVersion)")

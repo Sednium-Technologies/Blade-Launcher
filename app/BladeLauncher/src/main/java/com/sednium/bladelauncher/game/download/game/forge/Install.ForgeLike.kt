@@ -38,6 +38,7 @@ import com.sednium.bladelauncher.utils.file.ensureDirectory
 import com.sednium.bladelauncher.utils.file.extractEntryToFile
 import com.sednium.bladelauncher.utils.file.extractFromZip
 import com.sednium.bladelauncher.utils.file.readText
+import com.sednium.bladelauncher.utils.file.resolveInside
 import com.sednium.bladelauncher.utils.json.parseToJson
 import com.sednium.bladelauncher.utils.logging.Logger
 import com.sednium.bladelauncher.utils.string.isBiggerOrEqualTo
@@ -226,7 +227,8 @@ private suspend fun installOldForge(
             val artifact = installProfile["install"].asJsonObject["path"].asString
             val jarPath = getLibraryPath(artifact, baseFolder = tempMinecraftDir.absolutePath)
 
-            val jarFile = File(jarPath)
+            val jarFile = File(jarPath).resolveInside(File(tempMinecraftDir, "libraries"))
+                ?: throw IOException("Illegal installer artifact path: $artifact")
             if (jarFile.exists()) jarFile.delete()
 
             //解压 Jar 文件

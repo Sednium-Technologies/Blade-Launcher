@@ -64,7 +64,6 @@ import com.sednium.bladelauncher.setting.unit.ParcelableSettingUnit
 import com.sednium.bladelauncher.ui.screens.main.control_editor.InfoLayoutSliderItem
 import com.sednium.bladelauncher.ui.theme.cardColor
 import com.sednium.bladelauncher.ui.theme.onCardColor
-import com.sednium.bladelauncher.utils.file.ifExists
 
 /**
  * 鼠标热点位置编辑对话框，编辑热点X、Y坐标百分比位置值
@@ -202,7 +201,7 @@ private fun MouseHotspotPreview(
             MousePointer(
                 cursorShape = cursorShape,
                 mouseSize = mouseSize,
-                mouseFile = getMouseFile(cursorShape).ifExists()
+                mouseFile = getMouseFile(cursorShape)
             )
 
             //坐标预览

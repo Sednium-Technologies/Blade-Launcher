@@ -27,21 +27,26 @@ import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import com.sednium.bladelauncher.setting.AllSettings
+import com.sednium.bladelauncher.setting.enums.isLauncherInDarkTheme
 import com.sednium.bladelauncher.ui.screens.content.elements.backgroundGlass
+import com.sednium.bladelauncher.ui.theme.BladeStroke
 import com.sednium.bladelauncher.ui.theme.cardColor
 import com.sednium.bladelauncher.ui.theme.cardTitleColor
 import com.sednium.bladelauncher.ui.theme.onCardColor
 
 /**
  * 背景卡片组件，
- * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
+ * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色及玻璃高光边缘
  */
 @Composable
 fun BackgroundCard(
@@ -57,6 +62,10 @@ fun BackgroundCard(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val isDark = isLauncherInDarkTheme()
+    val rimBrush = remember(isDark) { liquidGlassRimBrush(isDark = isDark, active = false) }
+    val sheenBrush = remember(isDark) { liquidGlassSheenBrush(isDark = isDark, active = false) }
+
     Card(
         modifier = modifier,
         shape = shape,
@@ -65,7 +74,19 @@ fun BackgroundCard(
         border = border,
     ) {
         Column(
-            modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
+            modifier = Modifier
+                .clip(shape)
+                .backgroundGlass(blur, colors.containerColor, influencedByBackground)
+                .then(
+                    if (border == null) {
+                        Modifier.specularGlassOverlay(
+                            shape = shape,
+                            rimBrush = rimBrush,
+                            sheenBrush = sheenBrush,
+                            rimWidth = BladeStroke.rim
+                        )
+                    } else Modifier
+                ),
             content = content
         )
     }
@@ -73,7 +94,7 @@ fun BackgroundCard(
 
 /**
  * 背景卡片组件，
- * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
+ * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色及玻璃高光边缘
  */
 @Composable
 fun BackgroundCard(
@@ -92,6 +113,10 @@ fun BackgroundCard(
     enabled: Boolean = true,
     content: @Composable @UiComposable ColumnScope.() -> Unit
 ) {
+    val isDark = isLauncherInDarkTheme()
+    val rimBrush = remember(isDark) { liquidGlassRimBrush(isDark = isDark, active = false) }
+    val sheenBrush = remember(isDark) { liquidGlassSheenBrush(isDark = isDark, active = false) }
+
     Card(
         modifier = modifier,
         shape = shape,
@@ -102,7 +127,19 @@ fun BackgroundCard(
         enabled = enabled,
     ) {
         Column(
-            modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
+            modifier = Modifier
+                .clip(shape)
+                .backgroundGlass(blur, colors.containerColor, influencedByBackground)
+                .then(
+                    if (border == null) {
+                        Modifier.specularGlassOverlay(
+                            shape = shape,
+                            rimBrush = rimBrush,
+                            sheenBrush = sheenBrush,
+                            rimWidth = BladeStroke.rim
+                        )
+                    } else Modifier
+                ),
             content = content
         )
     }
@@ -116,7 +153,7 @@ fun BackgroundCard(
 fun CardTitleLayout(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
-    alpha: Float = 0.5f,
+    alpha: Float = 0.55f,
     color: Color = influencedByBackgroundColor(
         color = cardTitleColor(alpha),
         enabled = influencedByBackground
@@ -138,6 +175,10 @@ fun CardTitleLayout(
                 content = content
             )
         }
-        HorizontalDivider(modifier = Modifier.fillMaxWidth())
+        HorizontalDivider(
+            modifier = Modifier.fillMaxWidth(),
+            thickness = BladeStroke.hairline,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        )
     }
 }

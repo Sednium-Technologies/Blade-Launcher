@@ -847,6 +847,7 @@ class MainActivity : BaseAppCompatActivity() {
     override fun onResume() {
         super.onResume()
         ControlManager.checkDefaultAndRefresh(this@MainActivity)
+        com.sednium.bladelauncher.ui.components.LocalFileRevisions.revalidateAll()
     }
 
     @SuppressLint("RestrictedApi")

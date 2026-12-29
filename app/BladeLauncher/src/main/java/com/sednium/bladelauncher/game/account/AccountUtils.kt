@@ -31,30 +31,20 @@ import com.sednium.bladelauncher.game.account.auth_server.data.AuthServer
 import com.sednium.bladelauncher.game.account.auth_server.getAuthServeInfo
 import com.sednium.bladelauncher.game.account.microsoft.AsyncStatus
 import com.sednium.bladelauncher.game.account.microsoft.AuthType
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException
-import com.sednium.bladelauncher.game.account.microsoft.NotPurchasedMinecraftException
-import com.sednium.bladelauncher.game.account.microsoft.XboxLoginException
 import com.sednium.bladelauncher.game.account.microsoft.fetchDeviceCodeResponse
 import com.sednium.bladelauncher.game.account.microsoft.getTokenResponse
 import com.sednium.bladelauncher.game.account.microsoft.microsoftAuthAsync
-import com.sednium.bladelauncher.game.account.microsoft.toLocal
 import com.sednium.bladelauncher.ui.screens.content.elements.MicrosoftLoginOperation
 import com.sednium.bladelauncher.utils.copyText
 import com.sednium.bladelauncher.utils.logging.Logger
-import com.sednium.bladelauncher.utils.network.toLocal
 import com.sednium.bladelauncher.viewmodel.ErrorViewModel
-import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.UnknownHostException
-import java.nio.channels.UnresolvedAddressException
 import java.util.Locale
 import java.util.Objects
 import java.util.UUID
@@ -147,27 +137,13 @@ fun microsoftLogin(
             AccountsManager.saveAccount(account)
         },
         onError = { th ->
-            when (th) {
-                is HttpRequestTimeoutException -> context.getString(R.string.account_logging_time_out)
-                is NotPurchasedMinecraftException -> toLocal(context)
-                is MinecraftProfileException -> th.toLocal(context)
-                is XboxLoginException -> th.toLocal(context)
-                is UnknownHostException, is UnresolvedAddressException -> context.getString(R.string.error_network_unreachable)
-                is ConnectException -> context.getString(R.string.error_connection_failed)
-                is ResponseException -> th.toLocal(context)
-                is CancellationException -> { null }
-                else -> {
-                    val errorMessage = th.localizedMessage ?: th.message ?: th::class.qualifiedName ?: "Unknown error"
-                    context.getString(R.string.empty_holder, errorMessage)
-                }
-            }?.let { message ->
-                submitError(
-                    ErrorViewModel.ThrowableMessage(
-                        title = context.getString(R.string.account_logging_in_failed),
-                        message = message
-                    )
+            if (th is CancellationException) return@runTask
+            submitError(
+                ErrorViewModel.ThrowableMessage(
+                    title = context.getString(R.string.account_logging_in_failed),
+                    message = th.toLoginErrorMessage(context)
                 )
-            }
+            )
         },
         onFinally = {
             updateOperation(MicrosoftLoginOperation.None)

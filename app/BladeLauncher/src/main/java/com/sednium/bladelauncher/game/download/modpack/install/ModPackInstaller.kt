@@ -310,6 +310,7 @@ class ModPackInstaller(
                 val iconFile = VersionsManager.getVersionIconFile(targetClientDir)
                 if (iconFile.exists()) FileUtils.deleteQuietly(iconFile)
                 tempIconFile.copyTo(iconFile)
+                com.sednium.bladelauncher.ui.components.LocalFileRevisions.notifyChanged(iconFile)
             }
 
             //创建版本信息

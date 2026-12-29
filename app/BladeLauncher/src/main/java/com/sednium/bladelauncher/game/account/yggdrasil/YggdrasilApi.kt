@@ -18,9 +18,8 @@
 
 package com.sednium.bladelauncher.game.account.yggdrasil
 
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException.ExceptionStatus.FREQUENT
-import com.sednium.bladelauncher.game.account.microsoft.MinecraftProfileException.ExceptionStatus.PROFILE_NOT_EXISTS
+import com.sednium.bladelauncher.game.account.LoginStage
+import com.sednium.bladelauncher.game.account.toAccountLoginException
 import com.sednium.bladelauncher.game.account.wardrobe.SkinModelType
 import com.sednium.bladelauncher.path.GLOBAL_CLIENT
 import com.sednium.bladelauncher.path.PathManager
@@ -140,10 +139,7 @@ suspend fun getPlayerProfile(
     }.safeBodyAsJson<PlayerProfile>()
 }.onFailure { e ->
     if (e is ResponseException) {
-        when (e.response.status.value) {
-            429 -> throw MinecraftProfileException(FREQUENT)
-            404 -> throw MinecraftProfileException(PROFILE_NOT_EXISTS)
-        }
+        throw e.toAccountLoginException(LoginStage.MINECRAFT_PROFILE)
     }
 }.getOrThrow()
 
@@ -186,10 +182,7 @@ suspend fun cacheAllCapes(
     }
 }.onFailure { e ->
     if (e is ResponseException) {
-        when (e.response.status.value) {
-            429 -> throw MinecraftProfileException(FREQUENT)
-            404 -> throw MinecraftProfileException(PROFILE_NOT_EXISTS)
-        }
+        throw e.toAccountLoginException(LoginStage.MINECRAFT_PROFILE)
     }
 }.getOrThrow()
 

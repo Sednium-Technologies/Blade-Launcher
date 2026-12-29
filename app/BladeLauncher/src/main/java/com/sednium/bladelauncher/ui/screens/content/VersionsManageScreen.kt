@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -38,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -323,18 +327,26 @@ fun VersionsManageScreen(
 
                 if (showGamePathsSheet) {
                     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                    val sheetMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
                     ModalBottomSheet(
                         onDismissRequest = { showGamePathsSheet = false },
                         sheetState = sheetState,
-                        shape = MaterialTheme.shapes.extraLarge,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                            topStart = com.sednium.bladelauncher.ui.theme.BladeRadii.xl,
+                            topEnd = com.sednium.bladelauncher.ui.theme.BladeRadii.xl
+                        ),
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(max = (sheetMaxHeight * 0.85f).coerceAtLeast(240.dp))
+                                .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 16.dp)
-                                .padding(bottom = 32.dp)
+                                .navigationBarsPadding()
+                                .imePadding()
+                                .padding(bottom = 16.dp)
                         ) {
                             LeftMenu(
                                 isVisible = true,
@@ -654,7 +666,7 @@ private fun VersionsLayout(
                                 orientation = Orientation.Vertical,
                             )
                             .clipToBounds(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 24.dp),
                         state = scrollState,
                     ) {
                         items(versions, key = { it.toString() }) { version ->

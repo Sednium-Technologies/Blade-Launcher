@@ -98,6 +98,8 @@ class Version(
      */
     fun getVersionName(): String = getVersionPath().name
 
+    override fun toString(): String = getVersionPath().absolutePath
+
     /**
      * @return 获取客户端 jar 文件
      */

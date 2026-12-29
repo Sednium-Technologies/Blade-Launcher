@@ -170,7 +170,12 @@ fun GamepadSettingsScreen(
     ) { isVisible ->
         AnimatedLazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(
+                start = 12.dp,
+                top = 12.dp,
+                end = 12.dp,
+                bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+            ),
             isVisible = isVisible
         ) { scope ->
             animatedItem(scope) { yOffset ->

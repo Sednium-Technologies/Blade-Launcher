@@ -29,13 +29,21 @@ object AutoRenderer : RendererInterface {
         val profile = DeviceHardwareProfiler.captureDeviceProfile(context)
         val resolved = DeviceHardwareProfiler.resolveRenderer(context, "auto", minecraftVersion)
         val chunks = DeviceHardwareProfiler.getOptimalChunkDistance()
+        return formatResolvedSummary(resolved.getRendererName(), profile, chunks)
+    }
+
+    internal fun formatResolvedSummary(
+        resolvedRendererName: String,
+        profile: com.sednium.bladelauncher.utils.device.DeviceProfile,
+        optimalChunks: Int
+    ): String {
         val glesLabel = "GLES %.1f".format(Locale.US, profile.glesVersion)
         val vkLabel = if (profile.vulkanVersion > 0.0) {
             "VK %.1f".format(Locale.US, profile.vulkanVersion)
         } else {
             "No VK"
         }
-        return "Auto \u2192 ${resolved.getRendererName()} \u00B7 ${profile.gpuRendererName} \u00B7 $glesLabel \u00B7 $vkLabel \u00B7 $chunks chunks"
+        return "Auto \u2192 $resolvedRendererName \u00B7 ${profile.gpuRendererName} \u00B7 $glesLabel \u00B7 $vkLabel \u00B7 $optimalChunks chunks"
     }
 
     override fun getRendererEnv(): Lazy<Map<String, String>> = lazy { emptyMap() }

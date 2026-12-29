@@ -29,6 +29,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sednium.bladelauncher.context.copyLocalFile
 import com.sednium.bladelauncher.path.PathManager
+import com.sednium.bladelauncher.ui.components.LocalFileRevisions
 import com.sednium.bladelauncher.utils.image.isImageFile
 import com.sednium.bladelauncher.utils.video.isVideoFile
 import dev.chrisbanes.haze.HazePositionStrategy
@@ -95,6 +96,7 @@ class BackgroundViewModel: ViewModel() {
     suspend fun delete() {
         withContext(Dispatchers.IO) {
             FileUtils.deleteQuietly(backgroundFile)
+            LocalFileRevisions.notifyChanged(backgroundFile)
             updateState()
         }
     }
@@ -106,6 +108,7 @@ class BackgroundViewModel: ViewModel() {
             if (!backgroundFile.isImageFile() && !backgroundFile.isVideoFile()) {
                 //不是媒体类文件
                 FileUtils.deleteQuietly(backgroundFile)
+                LocalFileRevisions.notifyChanged(backgroundFile)
                 error("The selected file is not an image or a video!")
             }
             updateState()

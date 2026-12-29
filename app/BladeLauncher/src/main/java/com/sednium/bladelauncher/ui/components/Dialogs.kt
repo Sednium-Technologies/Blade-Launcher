@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -49,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,17 +58,40 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.sednium.bladelauncher.R
-import com.sednium.bladelauncher.ui.theme.cardColor
-import com.sednium.bladelauncher.ui.theme.onCardColor
+import com.sednium.bladelauncher.ui.theme.BladeElevation
+import com.sednium.bladelauncher.ui.theme.BladeRadii
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
+
+/**
+ * 返回对话框内容可用的最大高度，以窗口容器和 Configuration 高度的较小值为上界
+ *
+ * 输入法动画期间窗口高度可能被系统短暂压缩，同一 Configuration 下记录最大值，避免对话框高度随之抖动
+ */
+@Composable
+fun rememberDialogMaxHeight(): Dp {
+    val configuration = LocalConfiguration.current
+    val windowInfo = LocalWindowInfo.current
+    val density = LocalDensity.current
+    val configurationHeightPx = with(density) { configuration.screenHeightDp.dp.roundToPx() }
+    val availableHeightPx = minOf(windowInfo.containerSize.height, configurationHeightPx)
+    var maxHeightPx by remember(windowInfo, configuration) { mutableIntStateOf(availableHeightPx) }
+    maxHeightPx = maxOf(maxHeightPx, availableHeightPx)
+    return with(density) { maxHeightPx.toDp() }
+}
 
 /**
  * 展示警告对话框
@@ -87,10 +112,16 @@ fun SimpleAlertDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val dialogMaxHeight = rememberDialogMaxHeight()
     AlertDialog(
         onDismissRequest = {
             if (dismissByDialog) onDismiss()
         },
+        modifier = Modifier.imePadding(),
+        shape = BladeRadii.extraLargeShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Text(
                 text = title,
@@ -101,6 +132,7 @@ fun SimpleAlertDialog(
             val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
+                    .heightIn(max = (dialogMaxHeight * 0.65f).coerceAtLeast(180.dp))
                     .fadeEdge(state = scrollState)
                     .verticalScrollWithBar(state = scrollState)
             ) {
@@ -109,12 +141,22 @@ fun SimpleAlertDialog(
         },
         confirmButton = {
             Button(onClick = onConfirm) {
-                MarqueeText(text = confirmText)
+                Text(
+                    text = confirmText,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         },
         dismissButton = {
             FilledTonalButton(onClick = onDismiss) {
-                MarqueeText(text = dismissText)
+                Text(
+                    text = dismissText,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     )
@@ -136,10 +178,16 @@ fun SimpleAlertDialog(
     dismissByDialog: Boolean = true,
     onDismiss: () -> Unit
 ) {
+    val dialogMaxHeight = rememberDialogMaxHeight()
     AlertDialog(
         onDismissRequest = {
             if (dismissByDialog) onDismiss()
         },
+        modifier = Modifier.imePadding(),
+        shape = BladeRadii.extraLargeShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Text(
                 text = title,
@@ -150,6 +198,7 @@ fun SimpleAlertDialog(
             val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
+                    .heightIn(max = (dialogMaxHeight * 0.65f).coerceAtLeast(180.dp))
                     .fadeEdge(state = scrollState)
                     .verticalScrollWithBar(state = scrollState)
             ) {
@@ -158,7 +207,12 @@ fun SimpleAlertDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                MarqueeText(text = confirmText)
+                Text(
+                    text = confirmText,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     )
@@ -174,8 +228,14 @@ fun SimpleAlertDialog(
     onCancel: () -> Unit,
     onDismissRequest: () -> Unit = {}
 ) {
+    val dialogMaxHeight = rememberDialogMaxHeight()
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        modifier = Modifier.imePadding(),
+        shape = BladeRadii.extraLargeShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Text(
                 text = title,
@@ -186,6 +246,7 @@ fun SimpleAlertDialog(
             val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
+                    .heightIn(max = (dialogMaxHeight * 0.65f).coerceAtLeast(180.dp))
                     .fadeEdge(state = scrollState)
                     .verticalScrollWithBar(state = scrollState)
             ) {
@@ -194,12 +255,22 @@ fun SimpleAlertDialog(
         },
         confirmButton = {
             Button(onClick = onConfirm) {
-                MarqueeText(text = confirmText)
+                Text(
+                    text = confirmText,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         },
         dismissButton = {
             FilledTonalButton(onClick = onCancel) {
-                MarqueeText(text = dismissText)
+                Text(
+                    text = dismissText,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     )
@@ -223,19 +294,26 @@ fun SimpleEditDialog(
     onConfirm: () -> Unit = {},
 ) {
     Dialog(onDismissRequest = onDismissRequest) {
+        val dialogMaxHeight = rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .imePadding()
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
-                    .heightIn(max = maxHeight - 12.dp)
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
+                    .wrapContentHeight()
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -295,19 +373,26 @@ fun SimpleEditDialog(
     onConfirm: () -> Unit = {},
 ) {
     Dialog(onDismissRequest = {}) {
+        val dialogMaxHeight = rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .imePadding()
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
-                    .heightIn(max = maxHeight - 12.dp)
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
+                    .wrapContentHeight()
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -501,19 +586,26 @@ fun <T> SimpleListDialog(
             onDismissRequest(false)
         }
     ) {
+        val dialogMaxHeight = rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .imePadding()
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 3.dp)
-                    .heightIn(max = maxHeight - 6.dp)
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 3.dp
+                    .heightIn(max = (maxHeight - 6.dp).coerceAtMost(dialogMaxHeight))
+                    .wrapContentHeight()
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier
@@ -613,12 +705,19 @@ fun ProgressDialog(
     title: String = stringResource(R.string.generic_in_progress),
     text: String? = null
 ) {
+    val dialogMaxHeight = rememberDialogMaxHeight()
     Dialog(onDismissRequest = {}) {
         Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = cardColor(false),
-            contentColor = onCardColor(),
-            shadowElevation = 6.dp
+            modifier = Modifier
+                .imePadding()
+                .heightIn(max = dialogMaxHeight)
+                .liquidGlassCard(
+                    shape = BladeRadii.extraLargeShape,
+                    elevation = BladeElevation.overlay
+                ),
+            shape = BladeRadii.extraLargeShape,
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
                 modifier = Modifier

@@ -104,11 +104,20 @@ sealed interface LaunchGameOperation {
         val quickPlay: QuickPlay?
     ) : LaunchGameOperation
 
-    /** 当前渲染器不支持选中版本 */
+    /** 当前渲染器不支持选中版本或设备 */
     data class UnsupportedRenderer(
         val renderer: RendererInterface,
         val version: Version,
-        val quickPlay: QuickPlay?
+        val quickPlay: QuickPlay?,
+        val reason: String? = null
+    ): LaunchGameOperation
+
+    /** 当前手动选择的渲染器在该设备上为实验性支持 */
+    data class ExperimentalRenderer(
+        val renderer: RendererInterface,
+        val version: Version,
+        val quickPlay: QuickPlay?,
+        val reason: String
     ): LaunchGameOperation
 
     /** 当前已加载的插件不支持选中的版本 */
@@ -200,9 +209,28 @@ fun LaunchGameOperation(
             val renderer = launchGameOperation.renderer
             val version = launchGameOperation.version
             val quickPlay = launchGameOperation.quickPlay
+            val text = launchGameOperation.reason?.let { reason ->
+                "${stringResource(R.string.renderer_version_unsupported_warning, renderer.getRendererName())}\n\n$reason"
+            } ?: stringResource(R.string.renderer_version_unsupported_warning, renderer.getRendererName())
             SimpleAlertDialog(
                 title = stringResource(R.string.generic_warning),
-                text = stringResource(R.string.renderer_version_unsupported_warning, renderer.getRendererName()),
+                text = text,
+                confirmText = stringResource(R.string.generic_anyway),
+                onConfirm = {
+                    updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
+                },
+                onDismiss = {
+                    updateOperation(LaunchGameOperation.None)
+                }
+            )
+        }
+        is LaunchGameOperation.ExperimentalRenderer -> {
+            val renderer = launchGameOperation.renderer
+            val version = launchGameOperation.version
+            val quickPlay = launchGameOperation.quickPlay
+            SimpleAlertDialog(
+                title = stringResource(R.string.generic_warning),
+                text = "${renderer.getRendererName()} is experimental on this device:\n\n${launchGameOperation.reason}",
                 confirmText = stringResource(R.string.generic_anyway),
                 onConfirm = {
                     updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
@@ -251,9 +279,11 @@ fun LaunchGameOperation(
 
                 //开始检查渲染器的版本支持情况
                 val mcVer = version.getVersionInfo()!!.minecraftVersion
+                val requestedRenderer = version.getRenderer()
+                val isManualSelection = requestedRenderer.isNotEmpty() && requestedRenderer != "auto"
                 Renderers.setCurrentRenderer(
                     context = activity,
-                    uniqueIdentifier = version.getRenderer(),
+                    uniqueIdentifier = requestedRenderer,
                     minecraftVersion = mcVer
                 )
                 val currentRenderer = Renderers.getCurrentRenderer()
@@ -264,8 +294,33 @@ fun LaunchGameOperation(
                     (rendererMinVer?.let { mcVer.isLowerTo(it) } ?: false) ||
                             (rendererMaxVer?.let { mcVer.isBiggerTo(it) } ?: false)
 
-                if (isRendererUnsupported) {
-                    updateOperation(LaunchGameOperation.UnsupportedRenderer(currentRenderer, version, quickPlay))
+                val compatAssessment = if (isManualSelection) {
+                    Renderers.assessCompatibility(activity, currentRenderer, mcVer)
+                } else {
+                    null
+                }
+
+                if (isRendererUnsupported || compatAssessment?.tier == com.sednium.bladelauncher.game.renderer.CompatibilityTier.UNSUPPORTED) {
+                    updateOperation(
+                        LaunchGameOperation.UnsupportedRenderer(
+                            renderer = currentRenderer,
+                            version = version,
+                            quickPlay = quickPlay,
+                            reason = compatAssessment?.reason
+                        )
+                    )
+                    return@LaunchedEffect
+                }
+
+                if (compatAssessment?.tier == com.sednium.bladelauncher.game.renderer.CompatibilityTier.EXPERIMENTAL) {
+                    updateOperation(
+                        LaunchGameOperation.ExperimentalRenderer(
+                            renderer = currentRenderer,
+                            version = version,
+                            quickPlay = quickPlay,
+                            reason = compatAssessment.reason
+                        )
+                    )
                     return@LaunchedEffect
                 }
 
@@ -373,8 +428,9 @@ fun Modifier.backgroundGlass(
 ): Modifier {
     if (AllSettings.backgroundBlurType.state == BackgroundBlur.Background) return this
     if (!enabled) return this
-    val state = LocalBackgroundViewModel.current?.hazeState ?: return this
-    return this.glass(blur, color, state)
+    val bgViewModel = LocalBackgroundViewModel.current
+    if (bgViewModel == null || !bgViewModel.isValid) return this
+    return this.glass(blur, color, bgViewModel.hazeState)
 }
 
 /**
@@ -389,28 +445,28 @@ private fun Modifier.glass(
     if (blur <= 0 || AllSettings.launcherBackgroundOpacity.state >= 100) return this
 
     val t = remember(blur) {
-        (blur / 80f).coerceIn(0f, 1f)
+        (blur / 40f).coerceIn(0f, 1f)
     }
 
     val inputScale = remember(t) {
         val scale = lerp(
-            start = 0.66f,
-            stop = 0.8f,
+            start = com.sednium.bladelauncher.ui.theme.BladeGlassTokens.inputScaleCard,
+            stop = com.sednium.bladelauncher.ui.theme.BladeGlassTokens.inputScaleChrome,
             fraction = sqrt(t)
         )
         HazeInputScale.Fixed(scale)
     }
     val noiseFactor = remember(t) {
         lerp(
-            start = 0.3f,
-            stop = 0.25f,
+            start = com.sednium.bladelauncher.ui.theme.BladeGlassTokens.noiseFactorCard,
+            stop = 0.09f,
             fraction = sqrt(t)
         )
     }
     val colorEffects = remember(t, color) {
         val whiteAlpha = lerp(
-            start = 0f,
-            stop = 0.25f,
+            start = 0.03f,
+            stop = 0.11f,
             fraction = sqrt(t)
         )
         buildList {
@@ -419,6 +475,10 @@ private fun Modifier.glass(
             }
             add(HazeColorEffect.tint(Color.White.copy(alpha = whiteAlpha), BlendMode.Softlight))
         }
+    }
+    val fallbackTint = remember(color) {
+        val fallbackColor = color ?: Color.Black.copy(alpha = 0.25f)
+        HazeColorEffect.tint(fallbackColor, BlendMode.SrcOver)
     }
 
     return this
@@ -429,6 +489,7 @@ private fun Modifier.glass(
                 this.blurRadius = blur.dp
                 this.noiseFactor = noiseFactor
                 this.colorEffects = colorEffects
+                this.fallbackTint = fallbackTint
             }
         }
 }
@@ -439,26 +500,12 @@ private fun BackgroundImage(
     imageFile: File,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-
-    val imageLoader = remember(refreshTrigger) {
-        ImageLoader.Builder(context)
-            .components { add(GifDecoder.Factory()) }
-            .build()
-    }
-    val request = remember(refreshTrigger) {
-        ImageRequest.Builder(context)
-            .data(imageFile)
-            .allowHardware(false)
-            .crossfade(false)
-            .build()
-    }
-
-    AsyncImage(
+    com.sednium.bladelauncher.ui.components.LocalImage(
+        model = com.sednium.bladelauncher.ui.components.rememberLocalImageModel(imageFile, refreshTrigger),
         modifier = modifier,
-        model = request,
-        imageLoader = imageLoader,
-        contentDescription = null,
-        contentScale = ContentScale.Crop
+        contentScale = ContentScale.Crop,
+        crossfade = false,
+        // 背景会被捕获并模糊，硬件位图无法参与软件层处理
+        allowHardware = false
     )
 }

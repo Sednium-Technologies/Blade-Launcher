@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -622,8 +623,13 @@ fun CleanupOperation(
         is CleanupOperation.Error -> {
             val error = operation.error
             if (error is CleanFailedException) {
+                val dialogMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
                 AlertDialog(
                     onDismissRequest = {},
+                    shape = com.sednium.bladelauncher.ui.theme.BladeRadii.extraLargeShape,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     title = {
                         Text(
                             text = stringResource(R.string.generic_warning),
@@ -634,6 +640,7 @@ fun CleanupOperation(
                         val scrollState = rememberScrollState()
                         Column(
                             modifier = Modifier
+                                .heightIn(max = (dialogMaxHeight * 0.65f).coerceAtLeast(180.dp))
                                 .fadeEdge(state = scrollState)
                                 .verticalScrollWithBar(state = scrollState)
                         ) {
@@ -933,45 +940,15 @@ fun VersionIconImage(
     val defaultIconRes = remember(version) {
         version?.let { getLoaderIconRes(it) } ?: R.drawable.img_minecraft
     }
-    val defaultIcon = painterResource(defaultIconRes)
+    val iconFile = remember(version) { version?.let { VersionsManager.getVersionIconFile(it) } }
+    val iconModel = com.sednium.bladelauncher.ui.components.rememberLocalImageModel(iconFile, refreshKey)
 
-    val context = LocalContext.current
-    val loader = remember(version, refreshKey) {
-        ImageLoader.Builder(context)
-            .components {
-                add(GifDecoder.Factory())
-                add(SvgDecoder.Factory())
-            }
-            .build()
-    }
-
-    val model = remember(version, refreshKey) {
-        version?.let {
-            val iconFile = VersionsManager.getVersionIconFile(it)
-            if (iconFile.exists()) iconFile
-            else null
-        } ?: defaultIcon
-    }
-
-    when (model) {
-        is Painter -> {
-            Image(
-                painter = model,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = modifier
-            )
-        }
-        else -> {
-            AsyncImage(
-                model = model,
-                imageLoader = loader,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = modifier
-            )
-        }
-    }
+    com.sednium.bladelauncher.ui.components.LocalImage(
+        model = iconModel,
+        modifier = modifier,
+        fallback = painterResource(defaultIconRes),
+        contentScale = ContentScale.Fit
+    )
 }
 
 private fun getLoaderIconRes(version: Version): Int {

@@ -26,6 +26,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.compose.ui.unit.IntSize
 import androidx.core.app.NotificationCompat
+import androidx.core.content.IntentCompat
 import com.sednium.bladelauncher.R
 import com.sednium.bladelauncher.bridge.LoggerBridge
 import com.sednium.bladelauncher.bridge.NativeLibraryLoader
@@ -67,12 +68,7 @@ class JvmService : Service() {
         val jreName = intent.extras?.getString(SERVICE_JRE_NAME)
         val userHome = intent.extras?.getString(SERVICE_USER_HOME)
         val postSummary = intent.extras?.getString(SERVICE_POST_SUMMARY)
-        val postProgress = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.extras?.getParcelable(SERVICE_POST_PROGRESS, NoticeProgress::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.extras?.getParcelable(SERVICE_POST_PROGRESS)
-        }
+        val postProgress = IntentCompat.getParcelableExtra(intent, SERVICE_POST_PROGRESS, NoticeProgress::class.java)
 
         postNotification(
             postSummary = postSummary,

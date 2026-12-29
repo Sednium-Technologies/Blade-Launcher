@@ -117,6 +117,7 @@ import com.sednium.bladelauncher.ui.theme.cardColor
 import com.sednium.bladelauncher.ui.theme.onCardColor
 import com.sednium.bladelauncher.utils.animation.TransitionAnimationType
 import com.sednium.bladelauncher.utils.file.shareFile
+import com.sednium.bladelauncher.utils.file.zipDirectory
 import com.sednium.bladelauncher.utils.isChinaMainland
 import com.sednium.bladelauncher.utils.logging.Logger
 import com.sednium.bladelauncher.utils.string.getMessageOrToString
@@ -126,6 +127,7 @@ import com.sednium.bladelauncher.viewmodel.EventViewModel
 import com.sednium.bladelauncher.viewmodel.LocalBackgroundViewModel
 import com.sednium.bladelauncher.viewmodel.LocalHomePageViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val TAG = "LauncherSettingsScreen"
@@ -156,7 +158,12 @@ fun LauncherSettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScrollWithBar(state = rememberScrollState())
-                .padding(all = 12.dp),
+                .padding(
+                    start = 12.dp,
+                    top = 12.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
             isVisible = isVisible
         ) { scope ->
             AnimatedItem(scope) { yOffset ->
@@ -622,7 +629,12 @@ fun LauncherSettingsScreen(
                                     task = { task ->
                                         task.updateProgress(-1f, R.string.settings_launcher_log_share_packing)
                                         val logsFile = File(PathManager.DIR_CACHE, "logs.zip")
-                                        Logger.pack(logsFile)
+                                        withContext(Dispatchers.IO) {
+                                            zipDirectory(
+                                                sourceDir = PathManager.getLauncherLogsDir(context),
+                                                outputZipFile = logsFile
+                                            )
+                                        }
                                         task.updateProgress(1f, null)
                                         //分享压缩包
                                         shareFile(

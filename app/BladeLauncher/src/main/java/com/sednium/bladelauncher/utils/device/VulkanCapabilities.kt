@@ -37,6 +37,14 @@ data class VulkanCapabilities(
     val versionString: String
         get() = "$apiVersionMajor.$apiVersionMinor.$apiVersionPatch"
 
+    /** Vulkan API 版本浮点表示（如 1.2、1.3） */
+    val apiVersionDouble: Double
+        get() = apiVersionMajor + (apiVersionMinor / 10.0)
+
+    /** 检查 Vulkan 版本是否至少为 1.1 */
+    val isVulkan11Supported: Boolean
+        get() = apiVersionMajor > 1 || (apiVersionMajor == 1 && apiVersionMinor >= 1)
+
     /** 检查 Vulkan 版本是否至少为 1.2 */
     val isVersionSupported: Boolean
         get() = apiVersionMajor > 1 || (apiVersionMajor == 1 && apiVersionMinor >= 2)
@@ -83,6 +91,9 @@ fun interface VulkanLogCallback {
 
 @Keep
 object VulkanChecker {
+    @Volatile
+    private var libraryLoaded: Boolean = false
+
     init {
         try {
             System.loadLibrary("vulkan_check")
@@ -94,10 +105,14 @@ object VulkanChecker {
                     else -> Logger.debug(TAG, msg)
                 }
             }
-        } catch (e: UnsatisfiedLinkError) {
-            Logger.error(TAG, "Failed to load vulkan_check library", e)
+            libraryLoaded = true
+        } catch (t: Throwable) {
+            libraryLoaded = false
+            Logger.error(TAG, "Failed to load vulkan_check library", t)
         }
     }
+
+    fun isNativeLibraryLoaded(): Boolean = libraryLoaded
 
     /**
      * 查询系统 Vulkan 支持情况
@@ -108,6 +123,7 @@ object VulkanChecker {
         nativeDir: String?,
         cacheDir: String?
     ): VulkanCapabilities? {
+        if (!libraryLoaded) return null
         return try {
             nativeCheckVulkan(
                 driverPath = driverPath,
@@ -124,15 +140,12 @@ object VulkanChecker {
                 }
                 Logger.info(TAG, "All requirements satisfied: ${caps.isAllSupported}")
             }
-        } catch (e: UnsatisfiedLinkError) {
-            Logger.error(TAG, "Native library or method not found", e)
-            null
-        } catch (e: Exception) {
-            Logger.error(TAG, "Native check failed", e)
+        } catch (t: Throwable) {
+            Logger.error(TAG, "Native Vulkan check failed", t)
             null
         } finally {
             if (nativeDir != null && cacheDir != null) {
-                FileUtils.deleteQuietly(File(cacheDir))
+                runCatching { FileUtils.deleteQuietly(File(cacheDir)) }
             }
         }
     }

@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -77,7 +79,10 @@ import com.sednium.bladelauncher.setting.unit.floatRange
 import com.sednium.bladelauncher.ui.base.BaseScreen
 import com.sednium.bladelauncher.ui.components.AnimatedColumn
 import com.sednium.bladelauncher.ui.components.SimpleAlertDialog
+import com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight
 import com.sednium.bladelauncher.ui.components.verticalScrollWithBar
+import com.sednium.bladelauncher.ui.theme.BladeRadii
+import com.sednium.bladelauncher.ui.theme.tabular
 import com.sednium.bladelauncher.ui.screens.NestedNavKey
 import com.sednium.bladelauncher.ui.screens.NormalNavKey
 import com.sednium.bladelauncher.ui.screens.TitledNavKey
@@ -119,7 +124,12 @@ fun RendererSettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScrollWithBar(state = rememberScrollState())
-                .padding(all = 12.dp),
+                .padding(
+                    start = 12.dp,
+                    top = 12.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
             isVisible = isVisible
         ) { scope ->
             AnimatedItem(scope) { yOffset ->
@@ -257,7 +267,7 @@ fun RendererSettingsScreen(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (isMgSelected) Color(0xFFEA580C).copy(alpha = 0.5f)
+                        color = if (isMgSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                         else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     ),
                     onClick = { showMobileGluesDialog = true }
@@ -290,7 +300,7 @@ fun RendererSettingsScreen(
                         Text(
                             text = "Configure",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color(0xFFEA580C),
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false
@@ -419,7 +429,7 @@ private fun GraphicsQuickFixCard(
     zinkSupported: Boolean,
     onSelectPreset: (String) -> Unit
 ) {
-    val accent = Color(0xFFEA580C)
+    val accent = MaterialTheme.colorScheme.primary
     val autoId = AutoRenderer.getUniqueIdentifier()
     val compatId = LTWRenderer.getUniqueIdentifier()
     val vulkanId = VulkanZinkRenderer.getUniqueIdentifier()
@@ -515,13 +525,13 @@ fun RendererSummaryLayout(
                 }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = Color(0xFFEA580C).copy(alpha = 0.12f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Text(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         text = resolvedSummary,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFEA580C),
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -529,6 +539,40 @@ fun RendererSummaryLayout(
                 getRendererSummary()?.let { summary ->
                     Text(text = summary, style = MaterialTheme.typography.labelSmall)
                 }
+            }
+
+            val compat = remember(context, renderer, minecraftVersion) {
+                Renderers.assessCompatibility(context, renderer, minecraftVersion)
+            }
+            if (this !is AutoRenderer) {
+                val (badgeLabel, badgeColor) = when (compat.tier) {
+                    com.sednium.bladelauncher.game.renderer.CompatibilityTier.RECOMMENDED ->
+                        "Recommended" to Color(0xFF15803D)
+                    com.sednium.bladelauncher.game.renderer.CompatibilityTier.COMPATIBLE ->
+                        "Compatible" to Color(0xFF1D4ED8)
+                    com.sednium.bladelauncher.game.renderer.CompatibilityTier.EXPERIMENTAL ->
+                        "Experimental" to Color(0xFFB45309)
+                    com.sednium.bladelauncher.game.renderer.CompatibilityTier.UNSUPPORTED ->
+                        "Unsupported" to Color(0xFFB91C1C)
+                }
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = badgeColor.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        text = badgeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeColor,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                Text(
+                    text = compat.reason,
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
 
             val minVer = getMinMCVersion()
@@ -574,8 +618,14 @@ private fun MobileGluesSettingsDialog(
     val context = LocalContext.current
     var draft by remember { mutableStateOf(MobileGluesConfig.load(context)) }
 
+    val dialogMaxHeight = rememberDialogMaxHeight()
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.imePadding(),
+        shape = BladeRadii.extraLargeShape,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Text(
                 text = "MobileGlues Settings",
@@ -587,6 +637,7 @@ private fun MobileGluesSettingsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = (dialogMaxHeight * 0.65f).coerceAtLeast(220.dp))
                     .verticalScrollWithBar(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -666,8 +717,10 @@ private fun MobileGluesSettingsDialog(
                         )
                         Text(
                             text = "${draft.maxGlslCacheSize} MB",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFEA580C)
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Slider(
@@ -680,7 +733,12 @@ private fun MobileGluesSettingsDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", maxLines = 1, softWrap = false)
+                Text(
+                    text = "Cancel",
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         },
         confirmButton = {
@@ -692,10 +750,11 @@ private fun MobileGluesSettingsDialog(
             ) {
                 Text(
                     text = "Save",
-                    color = Color(0xFFEA580C),
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

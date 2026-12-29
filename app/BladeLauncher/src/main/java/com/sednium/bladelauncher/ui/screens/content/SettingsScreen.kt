@@ -35,11 +35,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,6 +50,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.sednium.bladelauncher.R
 import com.sednium.bladelauncher.ui.base.BaseScreen
+import com.sednium.bladelauncher.ui.components.AppBottomNavigationBar
 import com.sednium.bladelauncher.ui.components.fadeEdge
 import com.sednium.bladelauncher.ui.screens.NestedNavKey
 import com.sednium.bladelauncher.ui.screens.NormalNavKey
@@ -67,12 +68,14 @@ import com.sednium.bladelauncher.ui.screens.content.settings.RendererSettingsScr
 import com.sednium.bladelauncher.ui.screens.navigateOnce
 import com.sednium.bladelauncher.ui.screens.onBack
 import com.sednium.bladelauncher.ui.screens.rememberTransitionSpec
+import com.sednium.bladelauncher.ui.theme.BladeSpacing
 import com.sednium.bladelauncher.utils.animation.swapAnimateDpAsState
 import com.sednium.bladelauncher.viewmodel.ErrorViewModel
 import com.sednium.bladelauncher.viewmodel.EventViewModel
 import com.sednium.bladelauncher.viewmodel.ScreenBackStackViewModel
-
-import com.sednium.bladelauncher.ui.components.AppBottomNavigationBar
+import dev.chrisbanes.haze.HazePositionStrategy
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 @Composable
 fun SettingsScreen(
@@ -87,34 +90,42 @@ fun SettingsScreen(
         currentKey = backStackViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
+        val tabContentHazeState = remember {
+            HazeState().apply { positionStrategy = HazePositionStrategy.Auto }
+        }
+        val isAboutInfo = backStackViewModel.settingsScreen.currentKey == NormalNavKey.Settings.AboutInfo
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            NavigationUI(
+                key = key,
+                mainScreenKey = backStackViewModel.mainScreen.currentKey,
+                settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                onCurrentKeyChange = { newKey ->
+                    backStackViewModel.settingsScreen.currentKey = newKey
+                },
+                openLicenseScreen = openLicenseScreen,
+                toHomePageEditor = {
+                    backStackViewModel.mainScreen.navigateTo(NormalNavKey.HomePageEditor)
+                },
+                eventViewModel = eventViewModel,
+                submitError = submitError,
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                NavigationUI(
-                    key = key,
-                    mainScreenKey = backStackViewModel.mainScreen.currentKey,
-                    settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
-                    onCurrentKeyChange = { newKey ->
-                        backStackViewModel.settingsScreen.currentKey = newKey
-                    },
-                    openLicenseScreen = openLicenseScreen,
-                    toHomePageEditor = {
-                        backStackViewModel.mainScreen.navigateTo(NormalNavKey.HomePageEditor)
-                    },
-                    eventViewModel = eventViewModel,
-                    submitError = submitError,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                    .fillMaxSize()
+                    .hazeSource(tabContentHazeState)
+                    // Keep protected AboutInfoScreen's bottom license actions clear without modifying that file.
+                    .then(
+                        if (isAboutInfo) Modifier.padding(bottom = BladeSpacing.floatingNavClearance)
+                        else Modifier
+                    )
+            )
             AppBottomNavigationBar(
                 items = settingItems,
                 currentKey = backStackViewModel.settingsScreen.currentKey,
+                hazeState = tabContentHazeState,
                 onNavigate = { settingKey ->
                     key.backStack.navigateOnce(settingKey)
-                }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }
@@ -156,8 +167,8 @@ private fun NavigationUI(
             onBack = {
                 onBack(backStack)
             },
-            transitionSpec = rememberTransitionSpec(),
-            popTransitionSpec = rememberTransitionSpec(),
+            transitionSpec = rememberTransitionSpec(isPop = false),
+            popTransitionSpec = rememberTransitionSpec(isPop = true),
             entryProvider = entryProvider {
                 entry<NormalNavKey.Settings.Renderer> {
                     RendererSettingsScreen(key, settingsScreenKey, mainScreenKey, eventViewModel)

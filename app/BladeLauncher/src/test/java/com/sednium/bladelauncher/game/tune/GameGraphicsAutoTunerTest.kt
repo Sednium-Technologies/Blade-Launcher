@@ -313,4 +313,29 @@ class GameGraphicsAutoTunerTest {
         // Should not throw any exception
         GameGraphicsAutoTuner.tuneSettings(nonExistentDir)
     }
+
+    @Test
+    fun testLineAnchoredMatchingDoesNotMutatePrefixedKeys() {
+        val optionsFile = File(gameDir, "options.txt")
+        optionsFile.writeText(
+            """
+            key_ao:false
+            custom_mipmapLevels:4
+            user_renderDistance:12
+            ao:false
+            mipmapLevels:4
+            """.trimIndent()
+        )
+
+        DeviceHardwareProfiler.setGpuForTesting(GpuFamily.QUALCOMM_ADRENO)
+        GameGraphicsAutoTuner.tuneSettings(gameDir)
+
+        val lines = optionsFile.readLines()
+        assertTrue(lines.contains("key_ao:false"))
+        assertTrue(lines.contains("custom_mipmapLevels:4"))
+        assertTrue(lines.contains("user_renderDistance:12"))
+        assertTrue(lines.contains("ao:true"))
+        assertTrue(lines.contains("mipmapLevels:0"))
+        assertTrue(lines.contains("renderDistance:10"))
+    }
 }

@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -149,8 +150,12 @@ import com.sednium.bladelauncher.ui.components.SimpleAlertDialog
 import com.sednium.bladelauncher.ui.components.SimpleListDialog
 import com.sednium.bladelauncher.ui.components.SingleLineTextCheck
 import com.sednium.bladelauncher.ui.components.fadeEdge
+import com.sednium.bladelauncher.ui.components.liquidGlassCard
+import com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight
 import com.sednium.bladelauncher.ui.components.verticalScrollWithBar
 import com.sednium.bladelauncher.ui.screens.main.control_editor.InfoLayoutTextItem
+import com.sednium.bladelauncher.ui.theme.BladeElevation
+import com.sednium.bladelauncher.ui.theme.BladeRadii
 import com.sednium.bladelauncher.ui.theme.cardColor
 import com.sednium.bladelauncher.ui.theme.itemColor
 import com.sednium.bladelauncher.ui.theme.onCardColor
@@ -495,24 +500,30 @@ fun LoginMenuDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        val dialogMaxHeight = rememberDialogMaxHeight()
         BoxWithConstraints(
             modifier = Modifier
+                .imePadding()
                 .padding(all = 16.dp)
+                .heightIn(max = dialogMaxHeight)
                 .fillMaxHeight()
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            val isCompact = maxWidth < 560.dp
+            val isCompact = maxWidth < 600.dp
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
                     .widthIn(max = 580.dp)
                     .fillMaxWidth(if (isCompact) 0.94f else 0.65f)
-                    .heightIn(max = maxHeight - 24.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 24.dp).coerceAtMost(dialogMaxHeight))
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth()
@@ -903,19 +914,26 @@ fun LocalLoginDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(decorFitsSystemWindows = false)
     ) {
+        val dialogMaxHeight = rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .imePadding()
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
-                    .heightIn(max = maxHeight - 12.dp)
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
+                    .wrapContentHeight()
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1114,19 +1132,26 @@ fun OtherServerLoginDialog(
     }
 
     Dialog(onDismissRequest = onDismissRequest) {
+        val dialogMaxHeight = rememberDialogMaxHeight()
         BoxWithConstraints(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .imePadding()
+                .heightIn(max = dialogMaxHeight)
+                .fillMaxHeight(),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .padding(all = 6.dp)
-                    .heightIn(max = maxHeight - 12.dp)
-                    .wrapContentHeight(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 12.dp).coerceAtMost(dialogMaxHeight))
+                    .wrapContentHeight()
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1399,21 +1424,27 @@ fun ChangeSkinDialog(
             usePlatformDefaultWidth = false
         )
     ) {
+        val dialogMaxHeight = rememberDialogMaxHeight()
         BoxWithConstraints(
             modifier = Modifier
+                .imePadding()
                 .padding(all = 16.dp)
                 .fillMaxWidth(0.95f)
-                .widthIn(max = 520.dp),
+                .widthIn(max = 520.dp)
+                .heightIn(max = dialogMaxHeight),
             contentAlignment = Alignment.Center
         ) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = maxHeight - 24.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = cardColor(false),
-                contentColor = onCardColor(),
-                shadowElevation = 6.dp
+                    .heightIn(max = (maxHeight - 24.dp).coerceAtMost(dialogMaxHeight))
+                    .liquidGlassCard(
+                        shape = BladeRadii.extraLargeShape,
+                        elevation = BladeElevation.overlay
+                    ),
+                shape = BladeRadii.extraLargeShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
                     modifier = Modifier

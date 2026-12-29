@@ -18,7 +18,6 @@
 
 package com.movtery.layer_controller
 
-import androidx.annotation.FloatRange
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,7 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,7 +76,7 @@ fun ControlBoxLayout(
     isUsingJoystick: Boolean,
     isCursorGrabbing: Boolean,
     checkOccupiedPointers: (PointerId) -> Boolean,
-    @FloatRange(0.0, 1.0) opacity: Float = 1f,
+    opacity: () -> Float = { 1f },
     markPointerAsMoveOnly: (PointerId) -> Unit = {},
     hideLayerWhen: HideLayerWhen = HideLayerWhen.None,
     isDark: Boolean = isSystemInDarkTheme(),
@@ -130,7 +129,7 @@ private fun BoxWithConstraintsScope.BaseControlBoxLayout(
     observedLayout: ObservableControlLayout,
     eventHandler: EventHandler,
     checkOccupiedPointers: (PointerId) -> Boolean,
-    @FloatRange(0.0, 1.0) opacity: Float,
+    opacity: () -> Float,
     markPointerAsMoveOnly: (PointerId) -> Unit,
     isUsingJoystick: Boolean,
     isCursorGrabbing: Boolean,
@@ -228,7 +227,7 @@ private fun BoxWithConstraintsScope.BaseControlBoxLayout(
 @Composable
 private fun ControlsRendererLayer(
     isDark: Boolean,
-    @FloatRange(0.0, 1.0) opacity: Float,
+    opacity: () -> Float,
     layers: List<ObservableControlLayer>,
     styles: List<ObservableButtonStyle>,
     screenSize: IntSize,
@@ -238,7 +237,7 @@ private fun ControlsRendererLayer(
     hideLayerWhen: HideLayerWhen
 ) {
     Layout(
-        modifier = Modifier.alpha(alpha = opacity),
+        modifier = Modifier.graphicsLayer { alpha = opacity() },
         content = {
             //按图层顺序渲染所有可见的控件
             layers.forEach { layer ->

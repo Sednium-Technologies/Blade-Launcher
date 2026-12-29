@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,17 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.ImageLoader
-import coil3.compose.AsyncImage
-import coil3.gif.GifDecoder
-import coil3.request.crossfade
-import coil3.svg.SvgDecoder
 import com.sednium.bladelauncher.R
 import com.sednium.bladelauncher.bridge.CursorShape
 import com.sednium.bladelauncher.bridge.ZLBridgeStates
@@ -53,9 +46,6 @@ import com.sednium.bladelauncher.setting.AllSettings
 import com.sednium.bladelauncher.setting.enums.MouseControlMode
 import com.sednium.bladelauncher.utils.device.PhysicalMouseChecker
 import com.sednium.bladelauncher.utils.file.child
-import com.sednium.bladelauncher.utils.file.ifExists
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -187,7 +177,7 @@ fun VirtualPointerLayout(
                 ),
                 cursorShape = cursorShape,
                 mouseSize = mouseSize,
-                mouseFile = getMouseFile(cursorShape).ifExists(),
+                mouseFile = getMouseFile(cursorShape),
             )
         }
 
@@ -321,20 +311,6 @@ fun MousePointer(
     triggerRefresh: Any? = null,
     crossfade: Boolean = false
 ) {
-    val context = LocalContext.current
-    val loader = remember(triggerRefresh, crossfade, mouseSize) {
-        ImageLoader.Builder(context)
-            .components {
-                add(GifDecoder.Factory())
-                add(SvgDecoder.Factory())
-            }
-            .crossfade(crossfade)
-            .build()
-    }
-
-    val fileExists by produceState(initialValue = false, triggerRefresh, mouseFile) {
-        value = withContext(Dispatchers.IO) { mouseFile?.exists() == true }
-    }
     val defaultRes = when (cursorShape) {
         CursorShape.Arrow -> R.drawable.img_mouse_pointer_arrow
         CursorShape.IBeam -> R.drawable.img_mouse_pointer_ibeam
@@ -346,18 +322,12 @@ fun MousePointer(
         CursorShape.NotAllowed -> R.drawable.img_mouse_pointer_not_allowed
     }
 
-    val model = remember(fileExists, triggerRefresh, cursorShape) {
-        if (fileExists && mouseFile != null) mouseFile else defaultRes
-    }
-
-    val imageAlignment = if (centerIcon) Alignment.Center else Alignment.TopStart
-
-    AsyncImage(
-        model = model,
-        imageLoader = loader,
-        contentDescription = null,
-        alignment = imageAlignment,
+    com.sednium.bladelauncher.ui.components.LocalImage(
+        model = com.sednium.bladelauncher.ui.components.rememberLocalImageModel(mouseFile, triggerRefresh),
+        modifier = modifier.size(mouseSize),
+        fallback = androidx.compose.ui.res.painterResource(defaultRes),
         contentScale = ContentScale.Fit,
-        modifier = modifier.size(mouseSize)
+        alignment = if (centerIcon) Alignment.Center else Alignment.TopStart,
+        crossfade = crossfade
     )
 }

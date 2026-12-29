@@ -279,7 +279,9 @@ private fun Content(
                     onView = onView,
                     openLink = openLink,
                     defaultClasses = defaultClasses,
-                    contentPadding = PaddingValues()
+                    contentPadding = PaddingValues(
+                        bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                    )
                 )
             }
         } else {
@@ -297,7 +299,11 @@ private fun Content(
                     onView = onView,
                     openLink = openLink,
                     defaultClasses = defaultClasses,
-                    contentPadding = PaddingValues(start = 12.dp, top = 12.dp, bottom = 12.dp)
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        top = 12.dp,
+                        bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                    )
                 )
 
                 ContentFilter(

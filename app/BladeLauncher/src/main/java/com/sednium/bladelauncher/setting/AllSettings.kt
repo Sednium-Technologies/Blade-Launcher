@@ -341,7 +341,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * 自定义颜色主题色
      */
-    val launcherCustomColor = intSetting("launcherCustomColor", Color(0xFFEC5E27).toArgb())
+    val launcherCustomColor = intSetting("launcherCustomColor", Color(0xFFFF6B1A).toArgb())
 
     /**
      * 自定义颜色配色风格
@@ -351,7 +351,7 @@ object AllSettings : SettingsRegistry() {
     /**
      * 启动器UI深色主题
      */
-    val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.Disable)
+    val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.Enable)
 
     /**
      * 启动器语言
@@ -396,12 +396,12 @@ object AllSettings : SettingsRegistry() {
     /**
      * 启动器背景模糊效果
      */
-    val backgroundBlur = intSetting("backgroundBlur", 0, 0..40)
+    val backgroundBlur = intSetting("backgroundBlur", 20, 0..40)
 
     /**
      * 启动器背景模糊效果类型
      */
-    val backgroundBlurType = enumSetting("backgroundBlurType", BackgroundBlur.Background)
+    val backgroundBlurType = enumSetting("backgroundBlurType", BackgroundBlur.Foreground)
 
     /**
      * 启动器主页类型

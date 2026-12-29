@@ -614,7 +614,12 @@ private fun ResourcePackList(
                     state = scrollState.scrollIndicatorState,
                     orientation = Orientation.Vertical,
                 ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = 6.dp,
+                    end = 12.dp,
+                    bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance
+                ),
                 state = scrollState,
             ) {
                 items(list) { pack ->

@@ -19,8 +19,6 @@
 package com.sednium.bladelauncher.game.renderer.renderers
 
 import com.sednium.bladelauncher.game.renderer.RendererInterface
-import com.sednium.bladelauncher.utils.device.DeviceHardwareProfiler
-import com.sednium.bladelauncher.utils.device.GpuFamily
 
 object NGGL4ESRenderer : RendererInterface {
     override fun getRendererId(): String = "opengles3"

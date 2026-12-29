@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -368,13 +369,15 @@ fun SearchAssetsScreen(
                     }
 
                     if (showPortraitFilter) {
+                        val dialogMaxHeight = com.sednium.bladelauncher.ui.components.rememberDialogMaxHeight()
                         Dialog(onDismissRequest = { showPortraitFilter = false }) {
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(max = (dialogMaxHeight * 0.85f).coerceAtLeast(240.dp))
                                     .fillMaxHeight(0.85f),
-                                shape = MaterialTheme.shapes.extraLarge,
-                                color = MaterialTheme.colorScheme.surface
+                                shape = com.sednium.bladelauncher.ui.theme.BladeRadii.extraLargeShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
                             ) {
                                 SearchFilter(
                                     modifier = Modifier.fillMaxSize(),
@@ -557,7 +560,11 @@ fun SearchAssetsScreen(
                             .fillMaxHeight()
                             .weight(3f)
                             .offset { IntOffset(x = xOffset.roundToPx(), y = 0) },
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp),
+                        contentPadding = PaddingValues(
+                            top = 12.dp,
+                            bottom = com.sednium.bladelauncher.ui.theme.BladeSpacing.floatingNavClearance,
+                            end = 12.dp
+                        ),
                         enablePlatform = enablePlatform,
                         searchPlatform = viewModel.searchPlatform,
                         onPlatformChange = {

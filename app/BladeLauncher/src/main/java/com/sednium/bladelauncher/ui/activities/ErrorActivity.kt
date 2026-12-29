@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -148,7 +147,7 @@ class ErrorActivity : BaseAppCompatActivity(refreshData = false) {
                     message = message,
                     messageBody = messageBody,
                     crashType = CrashType.LAUNCHER_CRASH,
-                    logFile = PathManager.FILE_CRASH_REPORT
+                    logFile = PathManager.getLauncherCrashFile(this)
                 )
             }
         }
@@ -202,8 +201,8 @@ class ErrorActivity : BaseAppCompatActivity(refreshData = false) {
                             Surface(
                                 modifier = Modifier.padding(bottom = 12.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFFEA580C).copy(alpha = 0.12f),
-                                border = BorderStroke(1.dp, Color(0xFFEA580C).copy(alpha = 0.35f))
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                             ) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
@@ -212,7 +211,7 @@ class ErrorActivity : BaseAppCompatActivity(refreshData = false) {
                                     Text(
                                         text = stringResource(R.string.crash_graphics_recovery_title),
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = Color(0xFFEA580C),
+                                        color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
@@ -230,7 +229,8 @@ class ErrorActivity : BaseAppCompatActivity(refreshData = false) {
                                             ProcessPhoenix.triggerRebirth(this@ErrorActivity)
                                         },
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color(0xFFEA580C)
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
                                         )
                                     ) {
                                         Text(
