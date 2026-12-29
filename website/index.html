@@ -1,27 +1,37 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blade Launcher v2.5.6 — Minecraft: Java Edition Launcher for Android</title>
-<meta name="description" content="Download Blade Launcher APK v2.5.6 for Android. Play Minecraft: Java Edition (1.7.2 through 26.4.1+) with the built-in In-App File Manager, Fabric, Forge, NeoForge, OpenJDK 8, 11, 17, 21, 25, and 26, MobileGlues v2.0.1.1, OpenLTW, NG-GL4ES, and Vulkan Zink.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Blade Launcher — Minecraft: Java Edition for Android</title>
+<meta name="description" content="Download Blade Launcher APK v2.5.6 for Android. A portrait-first Minecraft: Java Edition launcher built in Kotlin, Jetpack Compose, and C/C++ graphics layers. Open source under GPL-3.0.">
 <meta name="author" content="Sednium Technologies">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://blade-launcher.sednium.com/">
-<meta name="theme-color" content="#0C0A09">
+<meta name="theme-color" content="#FAF8F5">
+<meta name="color-scheme" content="light">
 <link rel="icon" type="image/webp" href="img/icon.webp">
 <link rel="apple-touch-icon" href="img/icon.webp">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Blade Launcher">
 <meta property="og:url" content="https://blade-launcher.sednium.com/">
-<meta property="og:title" content="Blade Launcher v2.5.6 — Minecraft: Java Edition on Android">
-<meta property="og:description" content="Play Minecraft Java Edition (1.7.2–26.4.1+) on Android with OpenJDK 8, 11, 17, 21, 25, and 26, MobileGlues v2.0.1.1, OpenLTW, NG-GL4ES, and ABI-safe OTA updates.">
+<meta property="og:title" content="Blade Launcher — Minecraft: Java Edition for Android">
+<meta property="og:description" content="Portrait-first Minecraft: Java Edition on Android (1.7.2 through 1.21.4, snapshots, and 26.4.1+). Built by Sednium Technologies under GPL-3.0.">
 <meta property="og:image" content="https://raw.githubusercontent.com/Sednium-Technologies/Blade-Launcher/main/website/img/screen_main.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Blade Launcher v2.5.6 — Minecraft: Java Edition on Android">
+<meta name="twitter:title" content="Blade Launcher — Minecraft: Java Edition for Android">
 <meta name="twitter:description" content="Download Blade Launcher APK v2.5.6 (arm64-v8a, armeabi-v7a, x86_64) for Android.">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/Sednium-Technologies/Blade-Launcher/main/website/img/screen_main.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<script>
+  try {
+    if (localStorage.getItem('blade_theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) {}
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -30,302 +40,293 @@
   "operatingSystem": "Android 8.0 and up",
   "applicationCategory": "GameApplication",
   "softwareVersion": "2.5.6",
-  "fileSize": "184 MB",
+  "fileSize": "183 MB",
   "downloadUrl": "https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-arm64-v8a.apk",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "author": { "@type": "Organization", "name": "Sednium Technologies" },
+  "author": { "@type": "Organization", "name": "Sednium Technologies", "url": "https://sednium.com" },
   "license": "https://www.gnu.org/licenses/gpl-3.0.en.html"
 }
 </script>
 </head>
 <body>
 
-<nav class="site-nav" aria-label="Main Navigation">
-  <div class="wrap">
-    <a href="index.html" class="brand" aria-label="Blade Launcher Home">
-      <span class="logo-icon" aria-hidden="true"></span>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="nav-shell">
+  <header class="site-nav" aria-label="Main navigation">
+    <a href="index.html" class="brand" aria-label="Blade Launcher home">
+      <img src="img/icon.webp" alt="" class="brand-mark" width="28" height="28">
       <span>Blade Launcher</span>
     </a>
 
-    <div class="nav-links" id="navLinks">
-      <a href="index.html" class="active">Home</a>
+    <nav class="nav-links" aria-label="Primary links">
       <a href="#features">Features</a>
-      <a href="#matcher">Runtime Matcher</a>
       <a href="#screenshots">Screenshots</a>
+      <a href="#matcher">Runtimes</a>
       <a href="docs.html">Docs</a>
       <a href="changelog.html">Changelog</a>
-      <a href="#download" class="nav-cta">Download v2.5.6</a>
-    </div>
+    </nav>
 
     <div class="nav-actions">
-      <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="github-badge" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="nav-github" target="_blank" rel="noopener noreferrer" aria-label="Blade Launcher on GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
         <span>GitHub</span>
-        <span class="github-ver">v2.5.6</span>
       </a>
 
-      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark/light theme">
-        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch color theme">
+        <svg class="lucide moon-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="lucide sun-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
 
-      <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <a href="#download" class="nav-download">
+        <svg class="lucide" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span>Download</span>
+      </a>
+
+      <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileDrawer">
+        <svg class="lucide menu-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg class="lucide close-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
+  </header>
+</div>
+
+<nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true">
+  <a href="#features">Features</a>
+  <a href="#screenshots">Screenshots</a>
+  <a href="#matcher">Runtimes</a>
+  <a href="docs.html">Docs</a>
+  <a href="changelog.html">Changelog</a>
+  <div class="mobile-drawer-actions">
+    <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-arm64-v8a.apk" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+      <svg class="lucide" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      <span>Download APK</span>
+    </a>
+    <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">View on GitHub</a>
   </div>
 </nav>
 
-<main>
+<main id="main-content" tabindex="-1">
   <!-- Hero -->
-  <section class="hero" aria-label="Introduction">
-    <div class="wrap hero-grid">
-      <div>
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span>Production Release &bull; v2.5.6</span>
-        </div>
-        <h1 class="hero-title">Minecraft: Java Edition on <span class="highlight">Android</span>.</h1>
-        <p class="hero-sub">
-          Play Minecraft <strong>1.7.2 through 26.4.1+</strong> on Android with isolated <strong>OpenJDK 8, 11, 17, 21, 25, and 26</strong> runtimes, bundled <strong>MobileGlues v2.0.1.1</strong> &amp; <strong>OpenLTW</strong> (plus NG-GL4ES and optional Vulkan Zink), and portrait-first touch controls.
-        </p>
+  <section class="hero" aria-label="Blade Launcher introduction">
+    <div class="wrap hero-inner">
+      <div class="ascii-stage">
+        <canvas id="technoAscii" role="img" aria-label="Animated ASCII art of a pastel-pink Minecraft pig wearing Technoblade's golden crown"></canvas>
+      </div>
 
-        <div class="hero-actions">
-          <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-arm64-v8a.apk" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Download ARM64 (v2.5.6)</span>
+      <h1 class="hero-title">Minecraft: Java Edition, built for your phone.</h1>
+      <p class="hero-sub">
+        A portrait-first Android launcher engineered with Kotlin, Jetpack Compose, and C/C++ graphics layers—open source under GPL-3.0.
+      </p>
+
+      <div class="hero-actions">
+        <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-arm64-v8a.apk" class="btn btn-primary" id="heroDownloadBtn" target="_blank" rel="noopener noreferrer">
+          <svg class="lucide" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          <span>Download APK</span>
+        </a>
+        <div class="hero-links">
+          <a href="docs.html" class="btn-quiet">
+            <span>Docs</span>
+            <svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
           </a>
-          <a href="#download" class="btn btn-secondary">All ABIs &amp; Checksums</a>
-        </div>
-
-        <div class="hero-pills">
-          <span class="hero-pill">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            GPLv3 Open Source
-          </span>
-          <span class="hero-pill">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            Android 8.0+ (API 26)
-          </span>
-          <span class="hero-pill">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            Zero Ads or Trackers
-          </span>
+          <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="btn-quiet" target="_blank" rel="noopener noreferrer">
+            <span>GitHub</span>
+            <svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
         </div>
       </div>
 
-      <div class="hero-device">
-        <div class="phone-frame">
-          <div class="phone-screen">
-            <img src="img/screen_main.png" alt="Blade Launcher v2.5.5 home dashboard" width="1080" height="2400">
-            <div class="phone-badge">
-              <span class="phone-badge-dot" aria-hidden="true"></span>
-              <span>Production Release &bull; v2.5.6</span>
-            </div>
-          </div>
-        </div>
+      <p class="hero-meta tnum">
+        <span>Release v2.5.6</span>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>arm64-v8a (183 MB)</span>
+        <span class="meta-sep" aria-hidden="true">&middot;</span>
+        <span>Android 8.0+</span>
+        <span class="meta-sep meta-sep-break" aria-hidden="true">&middot;</span>
+        <span class="hero-meta-cta"><a href="#download">All ABIs &amp; SHA-256</a></span>
+      </p>
+    </div>
+  </section>
+
+  <!-- Key Facts Strip -->
+  <section class="facts-strip" aria-label="Release overview">
+    <div class="wrap facts-grid">
+      <div class="fact-cell">
+        <span class="fact-value">1.7.2 – 26.4.1+</span>
+        <span class="fact-label">Includes 1.21.4 and snapshots</span>
+      </div>
+      <div class="fact-cell">
+        <span class="fact-value">6</span>
+        <span class="fact-label">On-demand OpenJDK runtimes (8&#8209;26)</span>
+      </div>
+      <div class="fact-cell">
+        <span class="fact-value">4</span>
+        <span class="fact-label">Graphics backends with hardware checks</span>
+      </div>
+      <div class="fact-cell">
+        <span class="fact-value">0</span>
+        <span class="fact-label">Ads, trackers, or closed telemetry</span>
       </div>
     </div>
   </section>
 
-  <!-- Stats Strip -->
-  <div class="stats-strip" aria-label="Key Statistics">
-    <div class="wrap stats-grid">
-      <div>
-        <span class="stat-num">6</span>
-        <span class="stat-label">OpenJDK Runtimes<br>8, 11, 17, 21, 25, and 26</span>
-      </div>
-      <div>
-        <span class="stat-num">4</span>
-        <span class="stat-label">GPU Renderers<br>MobileGlues, OpenLTW, NG-GL4ES, Zink</span>
-      </div>
-      <div>
-        <span class="stat-num">26.4.1+</span>
-        <span class="stat-label">Minecraft Support<br>1.7.2 through latest</span>
-      </div>
-      <div>
-        <span class="stat-num">0</span>
-        <span class="stat-label">Ads or Trackers<br>GPLv3 Open Source</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bento Features -->
+  <!-- Grounded Product Highlights -->
   <section id="features" class="section" aria-labelledby="features-title">
     <div class="wrap">
-      <div class="section-header">
-        <div class="eyebrow">Core Architecture</div>
-        <h2 id="features-title" class="section-title">What Makes Blade Launcher Stand Out</h2>
-        <p class="section-subtitle">Engineered for mobile GPUs, Minecraft 26.4.1+, and effortless one-handed setup.</p>
+      <div class="section-head reveal">
+        <span class="section-index">Architecture</span>
+        <h2 id="features-title" class="section-title">Designed for how phones are actually held.</h2>
+        <p class="section-lead">Every screen, process boundary, and graphics check exists to run real Java Edition reliably on mobile hardware.</p>
       </div>
 
-      <div class="bento-grid">
-        <article class="bento-card span-2">
-          <div class="bento-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
-          </div>
-          <span class="bento-kicker">Auto-Renderer Engine</span>
-          <h3>Hardware + Software Decision Engine</h3>
-          <p>Detects GPU family (<code>ARM_MALI</code>, <code>POWERVR</code>, <code>QUALCOMM_ADRENO</code>), Android/GLES/Vulkan capabilities, and Minecraft version automatically — selecting <strong>OpenLTW</strong> or bundled <strong>MobileGlues v2.0.1.1</strong> for Mali/PowerVR, <strong>NG-GL4ES</strong> for legacy versions, or optional <strong>Vulkan Zink + Turnip</strong> on 64-bit Adreno.</p>
+      <div class="editorial-grid reveal">
+        <article class="feature-cell">
+          <svg class="lucide feature-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+          <h3>Portrait-First One-Handed Play</h3>
+          <p>Thumb-friendly vertical navigation built specifically for phones rather than a cramped tablet layout. Customizable touch HUD, gamepad mapping, SDL3 support, and a docked in-game chat bar sit cleanly within reach.</p>
         </article>
 
-        <article class="bento-card">
-          <div class="bento-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          </div>
-          <span class="bento-kicker">Minecraft 26.4.1+ Ready</span>
-          <h3>Mali S0015 &amp; SPIR-V Fixes</h3>
-          <p>Includes Blade Launcher's native C OIT loop unroll fix in <code>sdl_dlopen_hook.c</code>, automatic <code>prefer_opengl</code> tuning, and the <code>PipelineValidator.validateSPIRV</code> bypass (<code>MioLibPatcher</code> v28).</p>
+        <article class="feature-cell">
+          <svg class="lucide feature-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+          <h3>Full Java Edition &amp; Mod Ecosystem</h3>
+          <p>Play Minecraft 1.7.2 through 1.21.4, snapshots, and 26.4.1+ with Fabric, Forge, NeoForge, and Quilt, plus in-app CurseForge and Modrinth browsing. Updating modpacks? Try our companion <a href="https://mcmods.sednium.com" class="inline-link" target="_blank" rel="noopener noreferrer">MC Mod Updater</a>.</p>
         </article>
 
-        <article class="bento-card">
-          <div class="bento-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-          </div>
-          <span class="bento-kicker">New in v2.5.6</span>
-          <h3>In-App File Manager</h3>
-          <p>Native Material 3 file manager with long-press drag-and-drop (plus Undo), split-screen drop support, <code>.zip</code>/<code>.mrpack</code> archive tools, and a built-in text &amp; log editor.</p>
+        <article class="feature-cell">
+          <svg class="lucide feature-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+          <h3>Hardware-Aware Renderer Engine</h3>
+          <p>Probes GPU vendor, OpenGL ES extensions, Vulkan version, CPU ABI, and available RAM before launch to select safe graphics layers—MobileGlues v2.0.1.1 (with the ARM Mali S0015 fix), OpenLTW, NG-GL4ES, or Vulkan Zink + Turnip.</p>
         </article>
 
-        <article class="bento-card">
-          <div class="bento-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </div>
-          <span class="bento-kicker">Updates</span>
-          <h3>ABI-Safe In-App OTA</h3>
-          <p>Strictly filters release assets to <code>.apk</code>, walks <code>Build.SUPPORTED_ABIS</code> in order, and deletes the cached update APK (~180 MB) automatically after install.</p>
+        <article class="feature-cell">
+          <svg class="lucide feature-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+          <h3>Isolated JVM Process &amp; On-Demand Runtimes</h3>
+          <p>The game JVM executes in a separate Android process from the launcher UI, so a game crash never kills the launcher. Universal ABI support (ARM64, ARMv7, x86, x86_64) pairs with OpenJDK 8, 11, 17, 21, 25, and 26 downloaded as needed.</p>
         </article>
 
-        <article class="bento-card">
-          <div class="bento-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </div>
-          <span class="bento-kicker">Accounts &amp; Wardrobe</span>
-          <h3>Microsoft, Offline &amp; HD Skins</h3>
-          <p>Sign in with Microsoft for Realms/multiplayer or use offline profiles with custom 3D skins (64&times;64, 128&times;128, 256&times;256) and capes from PNG or URL.</p>
+        <article class="feature-cell">
+          <svg class="lucide feature-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <h3>Accounts &amp; Local 3D HD Skins/Capes</h3>
+          <p>Sign in with a Microsoft account for Realms and public servers, or create offline profiles for singleplayer and LAN. Import local PNG or URL textures (64&times;64, 128&times;128, 256&times;256) with an interactive local 3D skin and cape preview.</p>
         </article>
 
-        <article class="bento-card">
-          <div class="bento-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="7" cy="12" r="1.5"/><circle cx="17" cy="12" r="1.5"/></svg>
-          </div>
-          <span class="bento-kicker">Controls &amp; Modding</span>
-          <h3>SDL3, Touch HUD &amp; Modpacks</h3>
-          <p>Modern SDL3 (26.3+) support, customizable touch controls, gamepad mapping, docked in-game chat bar, and one-tap Modrinth/CurseForge installs.</p>
+        <article class="feature-cell">
+          <svg class="lucide feature-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          <h3>In-App File Manager &amp; ABI-Safe OTA</h3>
+          <p>Browse mods, configs, and archives natively with drag-and-drop and a built-in log editor. Signed GitHub release updates filter strictly to your device architecture and delete cached update APKs automatically after install.</p>
         </article>
       </div>
     </div>
   </section>
 
   <!-- Interactive Runtime Matcher -->
-  <section id="matcher" class="section section-alt" aria-labelledby="matcher-title">
+  <section id="matcher" class="section section-subtle" aria-labelledby="matcher-title">
     <div class="wrap">
-      <div class="section-header">
-        <div class="eyebrow">Compatibility Tool</div>
+      <div class="section-head reveal">
+        <span class="section-index">Compatibility</span>
         <h2 id="matcher-title" class="section-title">Runtime &amp; Renderer Matcher</h2>
-        <p class="section-subtitle">Pick a Minecraft version to see the recommended OpenJDK runtime and graphics backend.</p>
+        <p class="section-lead">Select a Minecraft release to see the OpenJDK runtime and graphics backend Blade Launcher chooses by default.</p>
       </div>
 
-      <div class="matcher-box">
-        <div class="matcher-tabs" role="tablist" aria-label="Minecraft Versions">
-          <button class="mc-ver-btn active" type="button" data-version="26.4" role="tab" aria-selected="true">
+      <div class="matcher-layout reveal">
+        <div class="matcher-list" role="tablist" aria-label="Minecraft versions">
+          <button class="mc-ver-btn active tnum" type="button" data-version="26.4" role="tab" aria-selected="true">
             <span>Minecraft 26.4+</span>
-            <span class="ver-tag">26.4.1 Latest</span>
+            <span class="mc-ver-note">Latest</span>
           </button>
-          <button class="mc-ver-btn" type="button" data-version="1.21.4" role="tab" aria-selected="false">
+          <button class="mc-ver-btn tnum" type="button" data-version="1.21.4" role="tab" aria-selected="false">
             <span>Minecraft 1.21.4</span>
-            <span class="ver-tag">Modern / Fabric</span>
+            <span class="mc-ver-note">Modern</span>
           </button>
-          <button class="mc-ver-btn" type="button" data-version="1.20.4" role="tab" aria-selected="false">
+          <button class="mc-ver-btn tnum" type="button" data-version="1.20.4" role="tab" aria-selected="false">
             <span>Minecraft 1.20.4</span>
-            <span class="ver-tag">Trails &amp; Tales</span>
+            <span class="mc-ver-note">Java 17</span>
           </button>
-          <button class="mc-ver-btn" type="button" data-version="1.16.5" role="tab" aria-selected="false">
+          <button class="mc-ver-btn tnum" type="button" data-version="1.16.5" role="tab" aria-selected="false">
             <span>Minecraft 1.16.5</span>
-            <span class="ver-tag">Nether / Forge</span>
+            <span class="mc-ver-note">Legacy</span>
           </button>
-          <button class="mc-ver-btn" type="button" data-version="1.12.2" role="tab" aria-selected="false">
+          <button class="mc-ver-btn tnum" type="button" data-version="1.12.2" role="tab" aria-selected="false">
             <span>Minecraft 1.12.2</span>
-            <span class="ver-tag">Classic Modding</span>
+            <span class="mc-ver-note">Classic</span>
           </button>
         </div>
 
         <div class="matcher-panel" role="tabpanel">
-          <h3 id="matcherTitle">Minecraft 26.4+ (26.4.1 Latest)</h3>
-          <div class="matcher-kv">
-            <div class="kv-card">
-              <div class="kv-label">Java Runtime</div>
-              <div class="kv-value" id="matcherJava">OpenJDK 25 LTS / 26</div>
+          <h3 id="matcherTitle" class="tnum">Minecraft 26.4+ (26.4.1)</h3>
+          <div class="matcher-specs">
+            <div>
+              <div class="spec-label">Java Runtime</div>
+              <div class="spec-value" id="matcherJava">OpenJDK 25 / 26</div>
             </div>
-            <div class="kv-card">
-              <div class="kv-label">GPU Renderer</div>
-              <div class="kv-value" id="matcherRenderer">MobileGlues v2.0.1.1 / OpenLTW</div>
+            <div>
+              <div class="spec-label">Graphics Backend</div>
+              <div class="spec-value" id="matcherRenderer">MobileGlues v2.0.1.1 / OpenLTW</div>
             </div>
           </div>
           <p class="matcher-reason" id="matcherReason">
-            Uses SDL3 (26.3+) with automatic <code>prefer_opengl</code> tuning, <code>PipelineValidator.validateSPIRV</code> bypass (<code>MioLibPatcher</code> v28), and the native Mali <code>S0015</code> OIT loop unroll fix. Vulkan Zink + Turnip is optional on 64-bit Adreno.
+            Runs on SDL3 with automatic prefer_opengl configuration, SPIR-V validation bypass (MioLibPatcher v28), and the native ARM Mali S0015 OIT loop patch. Vulkan Zink + Turnip is available as an option on 64-bit Adreno.
           </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Screenshots -->
+  <!-- In-App Screenshots -->
   <section id="screenshots" class="section" aria-labelledby="screenshots-title">
     <div class="wrap">
-      <div class="section-header">
-        <div class="eyebrow">App Tour</div>
-        <h2 id="screenshots-title" class="section-title">In-App Screenshots</h2>
-        <p class="section-subtitle">Real captures from Blade Launcher on Android.</p>
+      <div class="section-head reveal">
+        <span class="section-index">Interface</span>
+        <h2 id="screenshots-title" class="section-title">Real captures on Android.</h2>
+        <p class="section-lead">Straight from a portrait phone—no mockups or desktop renders.</p>
       </div>
 
-      <div class="screenshots-grid">
-        <article class="shot-card">
-          <div class="shot-frame"><img src="img/screen_main.png" alt="Blade Launcher v2.5.5 home dashboard" loading="lazy"></div>
-          <div class="shot-meta">
-            <span class="shot-badge">v2.5.5 Home</span>
-            <h3>Portrait-First Dashboard</h3>
-            <p>One-handed bottom navigation and thumb-zone Launch button.</p>
+      <div class="gallery-grid reveal">
+        <article class="shot-item">
+          <div class="shot-frame"><img src="img/screen_main.png" alt="Blade Launcher portrait home dashboard" loading="lazy" width="1080" height="2400"></div>
+          <div class="shot-caption">
+            <h3>Home Dashboard</h3>
+            <p>Account switcher, active instance, and thumb-zone Launch button.</p>
           </div>
         </article>
-        <article class="shot-card">
-          <div class="shot-frame"><img src="img/screen_about.png" alt="Blade Launcher v2.5.5 Settings About screen" loading="lazy"></div>
-          <div class="shot-meta">
-            <span class="shot-badge">Verified Release</span>
-            <h3>v2.5.5 Build Details</h3>
-            <p>In-app OTA update check, Sednium branding, MovTery credits, and GPLv3 license.</p>
-          </div>
-        </article>
-        <article class="shot-card">
-          <div class="shot-frame"><img src="img/screen_menu.png" alt="Blade Launcher v2.5.5 More navigation sheet" loading="lazy"></div>
-          <div class="shot-meta">
-            <span class="shot-badge">v2.5.5 Menu</span>
-            <h3>Quick Settings Sheet</h3>
-            <p>Fast access to Gamepad, Launcher, Controls, and About pages.</p>
-          </div>
-        </article>
-        <article class="shot-card">
-          <div class="shot-frame"><img src="img/screen_modpack.png" alt="Modrinth and CurseForge modpack browser" loading="lazy"></div>
-          <div class="shot-meta">
-            <span class="shot-badge">Modpacks</span>
+
+        <article class="shot-item">
+          <div class="shot-frame"><img src="img/screen_modpack.png" alt="Modrinth and CurseForge modpack browser" loading="lazy" width="1080" height="2400"></div>
+          <div class="shot-caption">
             <h3>Modrinth &amp; CurseForge</h3>
-            <p>Install Fabric, Forge, NeoForge, and Quilt packs with dependency resolution.</p>
+            <p>Browse and install Fabric, Forge, NeoForge, and Quilt packs in-app.</p>
           </div>
         </article>
-        <article class="shot-card">
-          <div class="shot-frame"><img src="img/screen_skin_3d.png" alt="3D skin and cape viewer" loading="lazy"></div>
-          <div class="shot-meta">
-            <span class="shot-badge">3D Wardrobe</span>
-            <h3>Interactive Skin Viewer</h3>
-            <p>Preview classic, slim, and HD skins (128&times;128 / 256&times;256) before applying.</p>
+
+        <article class="shot-item">
+          <div class="shot-frame"><img src="img/screen_skin_3d.png" alt="Local 3D skin and cape viewer showing a crowned pig skin" loading="lazy" width="1080" height="2400"></div>
+          <div class="shot-caption">
+            <h3>Local 3D Skin Viewer</h3>
+            <p>Preview wide, slim, and HD skins and capes locally before applying.</p>
           </div>
         </article>
-        <article class="shot-card">
-          <div class="shot-frame"><img src="img/screen_wardrobe.png" alt="Skin and cape wardrobe settings" loading="lazy"></div>
-          <div class="shot-meta">
-            <span class="shot-badge">Customization</span>
-            <h3>Local Skins &amp; Capes</h3>
-            <p>Manage PNG textures, direct URLs, and offline account profiles.</p>
+
+        <article class="shot-item">
+          <div class="shot-frame"><img src="img/screen_wardrobe.png" alt="Skin and cape wardrobe settings" loading="lazy" width="1080" height="2400"></div>
+          <div class="shot-caption">
+            <h3>Skins &amp; Capes</h3>
+            <p>Manage PNG files, direct texture links, and offline profiles.</p>
+          </div>
+        </article>
+
+        <article class="shot-item">
+          <div class="shot-frame"><img src="img/screen_menu.png" alt="More navigation bottom sheet" loading="lazy" width="1080" height="2400"></div>
+          <div class="shot-caption">
+            <h3>Quick Navigation Sheet</h3>
+            <p>One-tap access to Gamepad, Controls, Launcher, and About screens.</p>
+          </div>
+        </article>
+
+        <article class="shot-item">
+          <div class="shot-frame"><img src="img/screen_about.png" alt="About screen with license and upstream attribution" loading="lazy" width="1080" height="2400"></div>
+          <div class="shot-caption">
+            <h3>About &amp; Attributions</h3>
+            <p>In-app OTA update check, Sednium credits, ZalithLauncher2 attribution, and GPL-3.0.</p>
           </div>
         </article>
       </div>
@@ -333,15 +334,15 @@
   </section>
 
   <!-- System Requirements -->
-  <section id="specs" class="section section-alt" aria-labelledby="specs-title">
+  <section id="specs" class="section section-subtle" aria-labelledby="specs-title">
     <div class="wrap">
-      <div class="section-header">
-        <div class="eyebrow">Hardware</div>
-        <h2 id="specs-title" class="section-title">System Requirements</h2>
-        <p class="section-subtitle">Check compatibility before installing.</p>
+      <div class="section-head reveal">
+        <span class="section-index">Requirements</span>
+        <h2 id="specs-title" class="section-title">Device Compatibility</h2>
+        <p class="section-lead">Verify baseline Android and GPU specs before installing.</p>
       </div>
 
-      <div class="data-table-wrap">
+      <div class="table-wrap reveal">
         <table class="data-table">
           <thead>
             <tr>
@@ -353,28 +354,28 @@
           <tbody>
             <tr>
               <td class="col-key">Operating System</td>
-              <td data-label="Minimum">Android 8.0 (API 26)</td>
-              <td data-label="Recommended">Android 10+ (API 29+)</td>
+              <td data-label="Minimum" class="tnum">Android 8.0 (API 26)</td>
+              <td data-label="Recommended" class="tnum">Android 10+ (API 29+)</td>
             </tr>
             <tr>
               <td class="col-key">CPU Architecture</td>
-              <td data-label="Minimum">ARM64-v8a, armeabi-v7a, or x86_64</td>
-              <td data-label="Recommended">64-bit ARM64-v8a Octa-Core</td>
+              <td data-label="Minimum">arm64-v8a, armeabi-v7a, or x86_64</td>
+              <td data-label="Recommended">64-bit arm64-v8a octa-core</td>
             </tr>
             <tr>
               <td class="col-key">Memory (RAM)</td>
-              <td data-label="Minimum">3 GB RAM</td>
-              <td data-label="Recommended">6–8 GB+ RAM (modded 26.4.1+)</td>
+              <td data-label="Minimum" class="tnum">3 GB RAM</td>
+              <td data-label="Recommended" class="tnum">6–8 GB+ RAM (modded packs)</td>
             </tr>
             <tr>
               <td class="col-key">Graphics</td>
-              <td data-label="Minimum">OpenGL ES 3.0</td>
-              <td data-label="Recommended">GLES 3.2 / Vulkan 1.1+</td>
+              <td data-label="Minimum" class="tnum">OpenGL ES 3.0</td>
+              <td data-label="Recommended" class="tnum">GLES 3.2 / Vulkan 1.1+</td>
             </tr>
             <tr>
               <td class="col-key">Storage</td>
-              <td data-label="Minimum">1.5 GB free</td>
-              <td data-label="Recommended">5 GB+ free (UFS storage)</td>
+              <td data-label="Minimum" class="tnum">1.5 GB free</td>
+              <td data-label="Recommended" class="tnum">5 GB+ free (UFS storage)</td>
             </tr>
           </tbody>
         </table>
@@ -382,49 +383,48 @@
     </div>
   </section>
 
-  <!-- Comparison Table -->
+  <!-- Comparison -->
   <section id="compare" class="section" aria-labelledby="compare-title">
     <div class="wrap">
-      <div class="section-header">
-        <div class="eyebrow">Comparison</div>
-        <h2 id="compare-title" class="section-title">Blade Launcher vs Traditional Launchers</h2>
-        <p class="section-subtitle">Built specifically for modern Minecraft on Android phones.</p>
+      <div class="section-head reveal">
+        <span class="section-index">Comparison</span>
+        <h2 id="compare-title" class="section-title">How Blade differs from landscape-first launchers</h2>
       </div>
 
-      <div class="data-table-wrap">
+      <div class="table-wrap reveal">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Feature</th>
-              <th class="col-highlight">Blade Launcher</th>
-              <th>Traditional Launchers</th>
+              <th>Area</th>
+              <th class="col-blade">Blade Launcher</th>
+              <th>Typical Launchers</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="col-key">Mobile Navigation</td>
-              <td class="col-highlight" data-label="Blade Launcher"><span class="status-yes">&#10003;</span> Portrait bottom bar</td>
-              <td data-label="Traditional"><span class="status-no">&#10005;</span> Landscape-heavy menus</td>
+              <td class="col-key">Navigation</td>
+              <td class="col-blade" data-label="Blade Launcher"><span class="cell-status status-yes"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Portrait-first bottom navigation</span></span></td>
+              <td data-label="Typical Launchers"><span class="cell-status status-no"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Landscape-first dense menus</span></span></td>
             </tr>
             <tr>
-              <td class="col-key">Minecraft 26.4.1+</td>
-              <td class="col-highlight" data-label="Blade Launcher"><span class="status-yes">&#10003;</span> SDL3, <code>prefer_opengl</code> &amp; SPIR-V bypass</td>
-              <td data-label="Traditional"><span class="status-no">&#10005;</span> Manual workarounds</td>
+              <td class="col-key">Process Safety</td>
+              <td class="col-blade" data-label="Blade Launcher"><span class="cell-status status-yes"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Isolated JVM process</span></span></td>
+              <td data-label="Typical Launchers"><span class="cell-status status-no"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Shared UI and game failures</span></span></td>
             </tr>
             <tr>
-              <td class="col-key">GPU Renderers</td>
-              <td class="col-highlight" data-label="Blade Launcher"><span class="status-yes">&#10003;</span> MobileGlues v2.0.1.1, OpenLTW, NG-GL4ES, Zink</td>
-              <td data-label="Traditional"><span class="status-no">&#10005;</span> Manual plugin setup</td>
+              <td class="col-key">Renderer Selection</td>
+              <td class="col-blade" data-label="Blade Launcher"><span class="cell-status status-yes"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Auto probing + MobileGlues, OpenLTW, NG-GL4ES, Zink</span></span></td>
+              <td data-label="Typical Launchers"><span class="cell-status status-no"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Manual plugin guesswork</span></span></td>
             </tr>
             <tr>
               <td class="col-key">Java Runtimes</td>
-              <td class="col-highlight" data-label="Blade Launcher"><span class="status-yes">&#10003;</span> OpenJDK 8, 11, 17, 21, 25, and 26</td>
-              <td data-label="Traditional"><span class="status-no">&#10005;</span> Limited / manual imports</td>
+              <td class="col-blade" data-label="Blade Launcher"><span class="cell-status status-yes"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>OpenJDK 8, 11, 17, 21, 25, and 26 on demand</span></span></td>
+              <td data-label="Typical Launchers"><span class="cell-status status-no"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Manual runtime imports</span></span></td>
             </tr>
             <tr>
-              <td class="col-key">In-App OTA Updater</td>
-              <td class="col-highlight" data-label="Blade Launcher"><span class="status-yes">&#10003;</span> ABI-safe + auto cache cleanup</td>
-              <td data-label="Traditional"><span class="status-no">&#10005;</span> Manual APK redownloads</td>
+              <td class="col-key">Updates</td>
+              <td class="col-blade" data-label="Blade Launcher"><span class="cell-status status-yes"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>ABI-safe in-app OTA with cache cleanup</span></span></td>
+              <td data-label="Typical Launchers"><span class="cell-status status-no"><svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Manual APK redownloads</span></span></td>
             </tr>
           </tbody>
         </table>
@@ -432,91 +432,127 @@
     </div>
   </section>
 
-  <!-- FAQ -->
-  <section id="faq" class="section section-alt" aria-labelledby="faq-title">
+  <!-- Downloads -->
+  <section id="download" class="section section-subtle" aria-labelledby="download-title">
     <div class="wrap">
-      <div class="section-header">
-        <div class="eyebrow">FAQ</div>
-        <h2 id="faq-title" class="section-title">Frequently Asked Questions</h2>
+      <div class="download-head reveal">
+        <div>
+          <span class="section-index">Release v2.5.6</span>
+          <h2 id="download-title">Download Blade Launcher</h2>
+          <p>Signed APKs built from GitHub Releases. Pick the build matching your device ABI and verify the SHA-256 digest if needed.</p>
+        </div>
+        <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+          <span>Release Notes</span>
+          <svg class="lucide" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+        </a>
       </div>
 
-      <div class="faq-grid">
-        <details class="faq-card" open>
-          <summary>Which Minecraft versions are supported?</summary>
-          <div class="faq-answer">All releases from <strong>1.7.2 through 26.4.1+</strong>, with built-in Fabric, Forge, NeoForge, and Quilt support.</div>
-        </details>
-        <details class="faq-card">
-          <summary>Which GPU renderer should I pick?</summary>
-          <div class="faq-answer">Leave it on <strong>Auto (Recommended)</strong>. It picks <strong>OpenLTW</strong> or bundled <strong>MobileGlues v2.0.1.1</strong> (with Mali <code>S0015</code> OIT fix) on Mali/PowerVR, <strong>NG-GL4ES</strong> on legacy versions, and optional <strong>Vulkan Zink + Turnip</strong> on 64-bit Adreno.</div>
-        </details>
-        <details class="faq-card">
-          <summary>Which Java runtimes are included?</summary>
-          <div class="faq-answer">Isolated <strong>OpenJDK 8, 11, 17, 21, 25, and 26</strong> runtimes managed per version without conflicts.</div>
-        </details>
-        <details class="faq-card">
-          <summary>Why isn't it on Google Play?</summary>
-          <div class="faq-answer">Running external OpenJDK binaries and game bytecode violates Google Play's Dynamic Code Execution policy. GitHub Releases is our official signed distribution channel.</div>
-        </details>
+      <div class="abi-grid reveal">
+        <article class="abi-card recommended">
+          <div class="abi-head">
+            <span class="abi-arch">arm64-v8a</span>
+            <span class="abi-note">Recommended</span>
+          </div>
+          <p class="abi-meta">183 MB &middot; Modern 64-bit Android phones</p>
+          <p class="abi-file mono-meta">BladeLauncher-2.5.6-arm64-v8a.apk</p>
+          <div class="sha-row">
+            <span class="sha-value mono-meta" title="1b370ddd2d5dcccd9b2bedf0c2d5640df26d39d8970149b50011bce988629dc5">1b370ddd2d5d...29dc5</span>
+            <button class="copy-sha-btn" type="button" data-sha="1b370ddd2d5dcccd9b2bedf0c2d5640df26d39d8970149b50011bce988629dc5" aria-label="Copy SHA-256 for arm64-v8a">
+              <svg class="lucide" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-arm64-v8a.apk" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+            <svg class="lucide" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            <span>Download arm64</span>
+          </a>
+        </article>
+
+        <article class="abi-card">
+          <div class="abi-head">
+            <span class="abi-arch">armeabi-v7a</span>
+            <span class="abi-note">32-bit ARM</span>
+          </div>
+          <p class="abi-meta">175 MB &middot; Older 32-bit Android devices</p>
+          <p class="abi-file mono-meta">BladeLauncher-2.5.6-armeabi-v7a.apk</p>
+          <div class="sha-row">
+            <span class="sha-value mono-meta" title="f8d1e2427217eedad2f5d38c44d0da35b7d1ecb4e3c0e189fa17db11ab7c88aa">f8d1e2427217...c88aa</span>
+            <button class="copy-sha-btn" type="button" data-sha="f8d1e2427217eedad2f5d38c44d0da35b7d1ecb4e3c0e189fa17db11ab7c88aa" aria-label="Copy SHA-256 for armeabi-v7a">
+              <svg class="lucide" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-armeabi-v7a.apk" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+            <svg class="lucide" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            <span>Download armv7</span>
+          </a>
+        </article>
+
+        <article class="abi-card">
+          <div class="abi-head">
+            <span class="abi-arch">x86_64</span>
+            <span class="abi-note">Emulators</span>
+          </div>
+          <p class="abi-meta">188 MB &middot; Android emulators &amp; ChromeOS</p>
+          <p class="abi-file mono-meta">BladeLauncher-2.5.6-x86_64.apk</p>
+          <div class="sha-row">
+            <span class="sha-value mono-meta" title="0f85cc5745ebf51655691172c5b3482b449063cc26fa9cb8af632347357ed5fe">0f85cc5745eb...ed5fe</span>
+            <button class="copy-sha-btn" type="button" data-sha="0f85cc5745ebf51655691172c5b3482b449063cc26fa9cb8af632347357ed5fe" aria-label="Copy SHA-256 for x86_64">
+              <svg class="lucide" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-x86_64.apk" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+            <svg class="lucide" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            <span>Download x86_64</span>
+          </a>
+        </article>
       </div>
+
+      <p class="download-footnote">Source builds also include x86 native libraries for compatible emulators. Prebuilt signed releases are distributed exclusively through <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases" class="inline-link" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</p>
     </div>
   </section>
 
-  <!-- Download Section -->
-  <section id="download" class="section" aria-labelledby="download-title">
+  <!-- FAQ -->
+  <section id="faq" class="section" aria-labelledby="faq-title">
     <div class="wrap">
-      <div class="download-shell">
-        <div class="download-header">
-          <div>
-            <div class="eyebrow">Official Release &bull; v2.5.6</div>
-            <h2 id="download-title">Download Blade Launcher</h2>
-            <p>Choose the signed APK matching your Android device architecture. Every build is signed by Sednium Technologies and verified with <code>apksigner</code>.</p>
-          </div>
-          <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">Release Notes on GitHub</a>
-        </div>
+      <div class="section-head reveal">
+        <span class="section-index">Questions</span>
+        <h2 id="faq-title" class="section-title">Frequently Asked</h2>
+      </div>
 
-        <div class="abi-grid">
-          <div class="abi-card recommended">
-            <div class="abi-head">
-              <span class="abi-arch">arm64-v8a</span>
-              <span class="abi-pill">Recommended</span>
-            </div>
-            <div class="abi-file">BladeLauncher-2.5.6-arm64-v8a.apk</div>
-            <div class="abi-meta">184 MB &bull; Modern 64-bit Android phones</div>
-            <div class="sha-row">
-              <span class="sha-short" title="1b370ddd2d5dcccd9b2bedf0c2d5640df26d39d8970149b50011bce988629dc5">sha256: 1b370ddd2d5d...29dc5</span>
-              <button class="copy-sha-btn" type="button" data-sha="1b370ddd2d5dcccd9b2bedf0c2d5640df26d39d8970149b50011bce988629dc5">Copy SHA-256</button>
-            </div>
-            <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-arm64-v8a.apk" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Download</a>
-          </div>
+      <div class="faq-list reveal">
+        <details class="faq-item" open>
+          <summary>
+            <span>Which Minecraft versions work?</span>
+            <svg class="lucide faq-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </summary>
+          <div class="faq-answer">All Java Edition releases from 1.7.2 through 1.21.4, snapshots, and 26.4.1+, with Fabric, Forge, NeoForge, and Quilt support built in.</div>
+        </details>
 
-          <div class="abi-card">
-            <div class="abi-head">
-              <span class="abi-arch">armeabi-v7a</span>
-              <span class="abi-pill">32-bit ARM</span>
-            </div>
-            <div class="abi-file">BladeLauncher-2.5.6-armeabi-v7a.apk</div>
-            <div class="abi-meta">176 MB &bull; Older 32-bit ARM devices</div>
-            <div class="sha-row">
-              <span class="sha-short" title="f8d1e2427217eedad2f5d38c44d0da35b7d1ecb4e3c0e189fa17db11ab7c88aa">sha256: f8d1e2427217...c88aa</span>
-              <button class="copy-sha-btn" type="button" data-sha="f8d1e2427217eedad2f5d38c44d0da35b7d1ecb4e3c0e189fa17db11ab7c88aa">Copy SHA-256</button>
-            </div>
-            <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-armeabi-v7a.apk" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">Download</a>
-          </div>
+        <details class="faq-item">
+          <summary>
+            <span>Which renderer should I use?</span>
+            <svg class="lucide faq-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </summary>
+          <div class="faq-answer">Leave it on Auto (Recommended). Blade probes your GPU, OpenGL ES version, Vulkan support, and RAM, selecting OpenLTW or MobileGlues v2.0.1.1 on Mali and PowerVR, NG-GL4ES on legacy versions, and optional Vulkan Zink + Turnip on 64-bit Adreno.</div>
+        </details>
 
-          <div class="abi-card">
-            <div class="abi-head">
-              <span class="abi-arch">x86_64</span>
-              <span class="abi-pill">Emulators</span>
-            </div>
-            <div class="abi-file">BladeLauncher-2.5.6-x86_64.apk</div>
-            <div class="abi-meta">189 MB &bull; Android emulators &amp; x86_64</div>
-            <div class="sha-row">
-              <span class="sha-short" title="0f85cc5745ebf51655691172c5b3482b449063cc26fa9cb8af632347357ed5fe">sha256: 0f85cc5745eb...ed5fe</span>
-              <button class="copy-sha-btn" type="button" data-sha="0f85cc5745ebf51655691172c5b3482b449063cc26fa9cb8af632347357ed5fe">Copy SHA-256</button>
-            </div>
-            <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/download/v2.5.6/BladeLauncher-2.5.6-x86_64.apk" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">Download</a>
-          </div>
-        </div>
+        <details class="faq-item">
+          <summary>
+            <span>Do I need to install Java separately?</span>
+            <svg class="lucide faq-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </summary>
+          <div class="faq-answer">No. Blade Launcher manages isolated OpenJDK 8, 11, 17, 21, 25, and 26 runtimes on demand inside the app so different Minecraft eras do not interfere with one another.</div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Why isn’t Blade Launcher on Google Play?</span>
+            <svg class="lucide faq-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </summary>
+          <div class="faq-answer">Executing external OpenJDK runtimes and Minecraft bytecode violates Google Play’s Dynamic Code Execution policy. Official signed APKs are published on GitHub Releases.</div>
+        </details>
       </div>
     </div>
   </section>
@@ -526,32 +562,48 @@
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <h3><span class="logo-icon" aria-hidden="true"></span>Blade Launcher</h3>
-        <p>An unofficial modified version of ZalithLauncher2, developed and maintained by Sednium Technologies under GPLv3.</p>
+        <div class="footer-brand-head">
+          <img src="img/icon.webp" alt="" class="brand-mark" width="24" height="24">
+          <span>Blade Launcher</span>
+        </div>
+        <p>An unofficial modified fork of ZalithLauncher2, maintained by Sednium Technologies under the GNU GPL-3.0 license.</p>
+        <p class="footer-tribute">In tribute to Technoblade — Technoblade never dies.</p>
       </div>
+
       <div class="footer-col">
         <h4>Navigation</h4>
         <a href="index.html">Home</a>
-        <a href="docs.html">Documentation</a>
+        <a href="docs.html">Docs</a>
         <a href="changelog.html">Changelog</a>
+        <a href="#download">Download</a>
       </div>
+
       <div class="footer-col">
-        <h4>Resources</h4>
+        <h4>Project</h4>
         <a href="https://github.com/Sednium-Technologies/Blade-Launcher" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
         <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6" target="_blank" rel="noopener noreferrer">Release v2.5.6</a>
+        <a href="https://mcmods.sednium.com" target="_blank" rel="noopener noreferrer">MC Mod Updater</a>
+        <a href="docs.html#license">GPL-3.0 &amp; Credits</a>
       </div>
+
       <div class="footer-col">
-        <h4>Legal</h4>
-        <a href="docs.html#license">GPLv3 &amp; Credits</a>
+        <h4>Sednium</h4>
+        <a href="https://sednium.com" target="_blank" rel="noopener noreferrer">sednium.com</a>
+        <a href="mailto:support@sednium.com">support@sednium.com</a>
       </div>
     </div>
+
     <div class="footer-bottom">
-      <span>&copy; 2026 Sednium Technologies. Open source under GNU GPLv3.</span>
-      <span>Not affiliated with Mojang Studios or Microsoft.</span>
+      <div class="footer-legal-row">
+        <span>&copy; 2026 Sednium Technologies. Licensed under GNU GPL-3.0.</span>
+        <span>Built with Kotlin, Jetpack Compose, and C/C++ graphics layers.</span>
+      </div>
+      <p>Minecraft is a registered trademark of Mojang Synergies AB. Blade Launcher is not affiliated with Mojang or Microsoft.</p>
     </div>
   </div>
 </footer>
 
-<script src="script.js"></script>
+<script src="technoblade-ascii.js" defer></script>
+<script src="script.js" defer></script>
 </body>
 </html>

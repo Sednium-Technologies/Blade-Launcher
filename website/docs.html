@@ -1,57 +1,85 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Documentation — Blade Launcher v2.5.6</title>
-<meta name="description" content="Technical documentation for Blade Launcher v2.5.6: In-App File Manager, OpenJDK 8, 11, 17, 21, 25, and 26, MobileGlues v2.0.1.1, OpenLTW, NG-GL4ES, Vulkan Zink, and ABI-safe OTA updates.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Documentation — Blade Launcher</title>
+<meta name="description" content="Technical documentation for Blade Launcher v2.5.6: OpenJDK 8–26 runtimes, GPU renderers, Minecraft 26.4.1+ compatibility, file manager, OTA updates, and GPL-3.0 credits.">
 <link rel="canonical" href="https://blade-launcher.sednium.com/docs.html">
+<meta name="theme-color" content="#FAF8F5">
+<meta name="color-scheme" content="light">
 <link rel="icon" type="image/webp" href="img/icon.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<script>
+  try {
+    if (localStorage.getItem('blade_theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
 
-<nav class="site-nav" aria-label="Main Navigation">
-  <div class="wrap">
-    <a href="index.html" class="brand" aria-label="Blade Launcher Home">
-      <span class="logo-icon" aria-hidden="true"></span>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="nav-shell">
+  <header class="site-nav" aria-label="Main navigation">
+    <a href="index.html" class="brand" aria-label="Blade Launcher home">
+      <img src="img/icon.webp" alt="" class="brand-mark" width="28" height="28">
       <span>Blade Launcher</span>
     </a>
 
-    <div class="nav-links" id="navLinks">
-      <a href="index.html">Home</a>
+    <nav class="nav-links" aria-label="Primary links">
       <a href="index.html#features">Features</a>
-      <a href="index.html#matcher">Runtime Matcher</a>
       <a href="index.html#screenshots">Screenshots</a>
+      <a href="index.html#matcher">Runtimes</a>
       <a href="docs.html" class="active">Docs</a>
       <a href="changelog.html">Changelog</a>
-      <a href="index.html#download" class="nav-cta">Download v2.5.6</a>
-    </div>
+    </nav>
 
     <div class="nav-actions">
-      <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="github-badge" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="nav-github" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
         <span>GitHub</span>
-        <span class="github-ver">v2.5.6</span>
       </a>
 
-      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark/light theme">
-        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch color theme">
+        <svg class="lucide moon-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="lucide sun-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
 
-      <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <a href="index.html#download" class="nav-download">
+        <svg class="lucide" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span>Download</span>
+      </a>
+
+      <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileDrawer">
+        <svg class="lucide menu-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg class="lucide close-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
+  </header>
+</div>
+
+<nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true">
+  <a href="index.html#features">Features</a>
+  <a href="index.html#screenshots">Screenshots</a>
+  <a href="index.html#matcher">Runtimes</a>
+  <a href="docs.html" class="active">Docs</a>
+  <a href="changelog.html">Changelog</a>
+  <div class="mobile-drawer-actions">
+    <a href="index.html#download" class="btn btn-primary">Download APK</a>
+    <a href="https://github.com/Sednium-Technologies/Blade-Launcher" class="btn btn-secondary" target="_blank" rel="noopener noreferrer">View on GitHub</a>
   </div>
 </nav>
 
 <header class="page-hero">
   <div class="wrap">
-    <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>Documentation</span></div>
+    <span class="section-index">Documentation</span>
     <h1>How Blade Launcher Works</h1>
-    <p>Technical guide to OpenJDK 8, 11, 17, 21, 25, and 26 runtimes, GPU translation renderers, Minecraft 26.4.1+ compatibility, and ABI-safe OTA updates.</p>
+    <p>Reference notes for OpenJDK 8–26 runtimes, GPU translation layers, Minecraft 26.4.1+ compatibility, isolated JVM execution, and signed OTA updates.</p>
   </div>
 </header>
 
@@ -60,33 +88,36 @@
     <span class="toc-heading">On this page</span>
     <a href="#runtimes" class="active">Java Runtimes</a>
     <a href="#renderer">GPU Renderers</a>
-    <a href="#mc264">Minecraft 26.4.1+ Fixes</a>
-    <a href="#filemanager">In-App File Manager</a>
-    <a href="#ota">In-App OTA Updater</a>
-    <a href="#accounts">Accounts &amp; Wardrobe</a>
+    <a href="#mc264">Minecraft 26.4.1+</a>
+    <a href="#filemanager">File Manager</a>
+    <a href="#ota">OTA Updater</a>
+    <a href="#accounts">Accounts &amp; Skins</a>
     <a href="#troubleshoot">Troubleshooting</a>
-    <a href="#license">GPLv3 &amp; Credits</a>
+    <a href="#license">GPL-3.0 &amp; Credits</a>
   </aside>
 
-  <main class="docs-content">
+  <main id="main-content" class="docs-content" tabindex="-1">
     <details class="docs-toc-mobile">
-      <summary>On this page</summary>
+      <summary>
+        <span>On this page</span>
+        <svg class="lucide toc-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
       <div class="docs-toc-mobile-list">
-        <a href="#runtimes">Java Runtimes (8, 11, 17, 21, 25, 26)</a>
+        <a href="#runtimes">Java Runtimes (8–26)</a>
         <a href="#renderer">GPU Renderers</a>
-        <a href="#mc264">Minecraft 26.4.1+ Fixes</a>
-        <a href="#filemanager">In-App File Manager</a>
-        <a href="#ota">In-App OTA Updater</a>
-        <a href="#accounts">Accounts &amp; Wardrobe</a>
+        <a href="#mc264">Minecraft 26.4.1+</a>
+        <a href="#filemanager">File Manager</a>
+        <a href="#ota">OTA Updater</a>
+        <a href="#accounts">Accounts &amp; Skins</a>
         <a href="#troubleshoot">Troubleshooting</a>
-        <a href="#license">GPLv3 &amp; Credits</a>
+        <a href="#license">GPL-3.0 &amp; Credits</a>
       </div>
     </details>
 
     <section id="runtimes" class="doc-block">
       <h2>Java Runtimes (OpenJDK 8, 11, 17, 21, 25, and 26)</h2>
-      <p>Blade Launcher manages isolated OpenJDK runtimes per instance under <strong>Settings → Java</strong>, preventing version conflicts across Minecraft eras.</p>
-      <div class="data-table-wrap">
+      <p>Blade Launcher isolates OpenJDK runtimes per Minecraft instance under Settings → Java, and executes the game JVM in a separate Android process from the launcher UI so a game crash does not bring down the launcher.</p>
+      <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
@@ -96,20 +127,20 @@
           </thead>
           <tbody>
             <tr>
-              <td class="col-key">1.7.2 – 1.16.5</td>
-              <td data-label="Runtime"><code>OpenJDK 8 / 11</code></td>
+              <td class="col-key tnum">1.7.2 – 1.16.5</td>
+              <td data-label="Runtime" class="tnum">OpenJDK 8 / 11</td>
             </tr>
             <tr>
-              <td class="col-key">1.17 – 1.20.4</td>
-              <td data-label="Runtime"><code>OpenJDK 17</code></td>
+              <td class="col-key tnum">1.17 – 1.20.4</td>
+              <td data-label="Runtime" class="tnum">OpenJDK 17</td>
             </tr>
             <tr>
-              <td class="col-key">1.20.5 – 1.21.x</td>
-              <td data-label="Runtime"><code>OpenJDK 21</code></td>
+              <td class="col-key tnum">1.20.5 – 1.21.x</td>
+              <td data-label="Runtime" class="tnum">OpenJDK 21</td>
             </tr>
             <tr>
-              <td class="col-key">26.x &amp; 26.4.1+</td>
-              <td data-label="Runtime"><code>OpenJDK 25 LTS / 26</code></td>
+              <td class="col-key tnum">26.x &amp; 26.4.1+</td>
+              <td data-label="Runtime" class="tnum">OpenJDK 25 / 26</td>
             </tr>
           </tbody>
         </table>
@@ -117,55 +148,55 @@
     </section>
 
     <section id="renderer" class="doc-block">
-      <h2>GPU Renderers</h2>
-      <p><strong>Auto (Recommended)</strong> uses <code>DeviceHardwareProfiler</code> (GPU family, Android/GLES/Vulkan version, and Minecraft version) to select the safest backend:</p>
+      <h2>GPU Renderers &amp; Hardware Checks</h2>
+      <p>Auto (Recommended) probes GPU vendor, OpenGL ES extensions, Vulkan version, CPU ABI, and RAM before launch to classify each renderer as Recommended, Compatible, Experimental, or Unsupported:</p>
       <ul class="doc-list">
-        <li><strong>MobileGlues (v2.0.1.1):</strong> Bundled OpenGL 3.2+ to GLES 3 translator with zero-friction <code>MG_DIR_PATH</code> auto-config, built-in Settings dialog, and Blade Launcher's native Mali <code>S0015</code> OIT loop unroll fix.</li>
-        <li><strong>OpenLTW:</strong> Desktop OpenGL 3.2+ Core Profile over GLES3 with SDL3 <code>libEGL.so</code> redirect. Recommended baseline for ARM Mali and PowerVR GPUs.</li>
-        <li><strong>NG-GL4ES:</strong> Legacy GLES translation backend recommended for Minecraft 1.16.5 and older.</li>
-        <li><strong>Vulkan Zink + Turnip:</strong> Optional hardware-accelerated renderer for 64-bit Qualcomm Adreno GPUs with Vulkan 1.1+.</li>
+        <li><strong>MobileGlues v2.0.1.1:</strong> Bundled OpenGL 3.2+ to GLES 3 translator with automatic configuration and Blade Launcher’s ARM Mali S0015 OIT loop patch.</li>
+        <li><strong>OpenLTW:</strong> Desktop OpenGL 3.2+ Core Profile over GLES3 with SDL3 library redirection. Baseline recommendation for ARM Mali and PowerVR GPUs.</li>
+        <li><strong>NG-GL4ES:</strong> Lightweight GLES translation backend recommended for Minecraft 1.16.5 and older.</li>
+        <li><strong>Vulkan Zink + Turnip:</strong> Optional hardware-accelerated path for 64-bit Qualcomm Adreno GPUs with Vulkan 1.1+.</li>
       </ul>
     </section>
 
     <section id="mc264" class="doc-block">
       <h2>Minecraft 26.4.1+ Compatibility</h2>
       <ul class="doc-list">
-        <li><strong>SDL3 (26.3+):</strong> Native <code>sdl_hook.c</code> and <code>sdl_dlopen_hook.c</code> bindings keep Desktop GL Core profile active and redirect <code>libEGL.so</code> cleanly.</li>
-        <li><strong>Automatic <code>prefer_opengl</code>:</strong> <code>GameGraphicsAutoTuner</code> writes <code>graphicsApiPreference:prefer_opengl</code> for OpenGL translation renderers so 26.4+ never boots into an unsupported Vulkan default.</li>
-        <li><strong>SPIRV-Tools Bypass:</strong> <code>MioLibPatcher</code> (v28) patches <code>PipelineValidator.validateSPIRV</code> to prevent missing <code>spvSoftwareVersionString</code> crashes.</li>
-        <li><strong>Mali <code>S0015</code> Fix:</strong> Native <code>glShaderSource</code> OIT loop unroll patch fixes upstream MobileGlues bug <code>#488</code> on ARM Mali GPUs.</li>
+        <li><strong>SDL3 (26.3+):</strong> Native hooks preserve Desktop GL Core profile binding and redirect EGL loading cleanly.</li>
+        <li><strong>Automatic OpenGL preference:</strong> GameGraphicsAutoTuner sets prefer_opengl for OpenGL translation renderers so 26.4+ avoids booting into an unsupported Vulkan default.</li>
+        <li><strong>SPIR-V validation bypass:</strong> MioLibPatcher (v28) skips PipelineValidator.validateSPIRV to avoid missing spvSoftwareVersionString crashes.</li>
+        <li><strong>ARM Mali S0015 fix:</strong> Native shader-source loop unrolling works around upstream MobileGlues bug #488 on Mali GPUs.</li>
       </ul>
     </section>
 
     <section id="filemanager" class="doc-block">
-      <h2>In-App File Manager (v2.5.6)</h2>
+      <h2>In-App File Manager</h2>
       <ul class="doc-list">
-        <li><strong>Native Material 3 browser:</strong> Replaces the Android system Files redirect with interactive breadcrumbs, quick-jump chips (<code>Game Dir</code>, <code>mods</code>, <code>saves</code>, <code>resourcepacks</code>, <code>shaderpacks</code>, <code>config</code>, <code>logs</code>), sorting, hidden-files toggle, and live search.</li>
-        <li><strong>Drag &amp; Drop:</strong> Long-press any item (or multi-selection) to drop into folders or breadcrumb pills with an Undo snackbar, or drop files from another app in split-screen mode.</li>
-        <li><strong>Full file &amp; archive operations:</strong> Copy/Cut/Paste with conflict resolution (Replace / Keep Both / Skip), Rename, Delete, <code>.zip</code> compress, <code>.zip</code>/<code>.mrpack</code> extract with zip-slip protection, SAF Import, Share, and Properties.</li>
-        <li><strong>Built-in text &amp; log editor:</strong> Edit <code>options.txt</code> and configs or read huge logs safely with search-in-file, wrap toggle, Copy All, and read-only tailing.</li>
+        <li><strong>Native browsing:</strong> Interactive breadcrumbs, quick jumps for mods, saves, resource packs, shader packs, config, and logs, plus sorting, hidden-file toggle, and live search.</li>
+        <li><strong>Drag and drop:</strong> Long-press items or multi-selections to drop into folders or breadcrumb links (with Undo), or drop files from another app in split-screen mode.</li>
+        <li><strong>Archive tools:</strong> Copy, Cut, Paste with conflict resolution, Rename, Delete, zip compression, zip and mrpack extraction with path-traversal protection, and system share/import.</li>
+        <li><strong>Text and log editor:</strong> Edit options.txt and TOML/JSON configs or inspect large logs with search, line wrap, Copy All, and read-only tailing.</li>
       </ul>
     </section>
 
     <section id="ota" class="doc-block">
       <h2>In-App OTA Updater</h2>
       <ul class="doc-list">
-        <li><strong>Strict <code>.apk</code> filtering:</strong> Ignores non-APK release assets automatically.</li>
-        <li><strong>Ordered ABI fallback:</strong> Checks your running app architecture first, then walks <code>Build.SUPPORTED_ABIS</code> (<code>arm64-v8a</code> → <code>armeabi-v7a</code> → <code>x86_64</code>).</li>
-        <li><strong>Automatic cache cleanup:</strong> Deletes the cached update APK (~180 MB) after installation completes.</li>
+        <li><strong>APK-only filtering:</strong> Ignores non-APK release assets from GitHub Releases automatically.</li>
+        <li><strong>Ordered ABI selection:</strong> Checks your running app architecture first, then walks supported ABIs (arm64-v8a, armeabi-v7a, x86_64).</li>
+        <li><strong>Automatic cleanup:</strong> Removes the cached update APK (~180 MB) after installation finishes.</li>
       </ul>
     </section>
 
     <section id="accounts" class="doc-block">
-      <h2>Dual Accounts &amp; Wardrobe</h2>
+      <h2>Accounts &amp; Local 3D Skins</h2>
       <div class="doc-two-col">
-        <div class="info-card">
+        <div class="doc-card">
           <h3>Microsoft Account</h3>
-          <p>Required for Realms, Hypixel, and online-mode servers via OAuth token caching.</p>
+          <p>Required for Realms, Hypixel, and online-mode servers via cached OAuth device-code sign-in.</p>
         </div>
-        <div class="info-card">
+        <div class="doc-card">
           <h3>Offline Account</h3>
-          <p>Local nickname profiles for singleplayer, LAN worlds, and offline-mode servers.</p>
+          <p>Local profiles for singleplayer, LAN worlds, and offline-mode servers with stable UUIDs across skin edits.</p>
         </div>
       </div>
     </section>
@@ -173,20 +204,20 @@
     <section id="troubleshoot" class="doc-block">
       <h2>Troubleshooting</h2>
       <div class="doc-two-col">
-        <div class="info-card">
+        <div class="doc-card">
           <h3>Black screen or crash on launch</h3>
-          <p>Confirm the matching OpenJDK version (25 for 26.4.1, 21 for 1.21.4, 8 for 1.12.2) and use <strong>Auto (Recommended)</strong> or the 3-option quick-switcher in <strong>Settings → Renderer</strong>.</p>
+          <p>Verify the matching OpenJDK runtime (25 for 26.4.1, 21 for 1.21.4, 8 for 1.12.2) and leave Settings → Renderer on Auto (Recommended), or try the graphics quick-switcher.</p>
         </div>
-        <div class="info-card">
+        <div class="doc-card">
           <h3>Skin URL rejected</h3>
-          <p>Use a direct <code>.png</code> texture link with dimensions 64&times;32, 64&times;64, 128&times;128, or 256&times;256.</p>
+          <p>Provide a direct PNG texture URL sized 64&times;32, 64&times;64, 128&times;128, or 256&times;256.</p>
         </div>
       </div>
     </section>
 
     <section id="license" class="doc-block">
-      <h2>GPLv3 &amp; Upstream Credits</h2>
-      <p>Blade Launcher is an open-source fork based on <strong>ZalithLauncher2</strong> by MovTery and <strong>PojavLauncher</strong>, licensed under GNU GPLv3. Bundled MobileGlues is licensed under LGPL-2.1. Full attributions live in <strong>Settings → About</strong>.</p>
+      <h2>GPL-3.0 &amp; Upstream Credits</h2>
+      <p>Blade Launcher is an open-source modified fork based on ZalithLauncher2 by MovTery and PojavLauncher, distributed under the GNU GPL-3.0 license. Bundled MobileGlues is licensed under LGPL-2.1. Full third-party attributions live in Settings → About inside the app.</p>
     </section>
   </main>
 </div>
@@ -195,32 +226,47 @@
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <h3><span class="logo-icon" aria-hidden="true"></span>Blade Launcher</h3>
-        <p>An unofficial modified version of ZalithLauncher2, developed and maintained by Sednium Technologies under GPLv3.</p>
+        <div class="footer-brand-head">
+          <img src="img/icon.webp" alt="" class="brand-mark" width="24" height="24">
+          <span>Blade Launcher</span>
+        </div>
+        <p>An unofficial modified fork of ZalithLauncher2, maintained by Sednium Technologies under the GNU GPL-3.0 license.</p>
+        <p class="footer-tribute">In tribute to Technoblade — Technoblade never dies.</p>
       </div>
+
       <div class="footer-col">
         <h4>Navigation</h4>
         <a href="index.html">Home</a>
-        <a href="docs.html">Documentation</a>
+        <a href="docs.html">Docs</a>
         <a href="changelog.html">Changelog</a>
+        <a href="index.html#download">Download</a>
       </div>
+
       <div class="footer-col">
-        <h4>Resources</h4>
+        <h4>Project</h4>
         <a href="https://github.com/Sednium-Technologies/Blade-Launcher" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
         <a href="https://github.com/Sednium-Technologies/Blade-Launcher/releases/tag/v2.5.6" target="_blank" rel="noopener noreferrer">Release v2.5.6</a>
+        <a href="https://mcmods.sednium.com" target="_blank" rel="noopener noreferrer">MC Mod Updater</a>
+        <a href="docs.html#license">GPL-3.0 &amp; Credits</a>
       </div>
+
       <div class="footer-col">
-        <h4>Legal</h4>
-        <a href="docs.html#license">GPLv3 &amp; Credits</a>
+        <h4>Sednium</h4>
+        <a href="https://sednium.com" target="_blank" rel="noopener noreferrer">sednium.com</a>
+        <a href="mailto:support@sednium.com">support@sednium.com</a>
       </div>
     </div>
+
     <div class="footer-bottom">
-      <span>&copy; 2026 Sednium Technologies. Open source under GNU GPLv3.</span>
-      <span>Not affiliated with Mojang Studios or Microsoft.</span>
+      <div class="footer-legal-row">
+        <span>&copy; 2026 Sednium Technologies. Licensed under GNU GPL-3.0.</span>
+        <span>Built with Kotlin, Jetpack Compose, and C/C++ graphics layers.</span>
+      </div>
+      <p>Minecraft is a registered trademark of Mojang Synergies AB. Blade Launcher is not affiliated with Mojang or Microsoft.</p>
     </div>
   </div>
 </footer>
 
-<script src="script.js"></script>
+<script src="script.js" defer></script>
 </body>
 </html>
